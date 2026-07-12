@@ -1,0 +1,60 @@
+# Segredos e configuração local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependências e builds JavaScript/TypeScript
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+.next/
+
+# Java/Kotlin
+.gradle/
+target/
+out/
+*.class
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# IDEs e editores
+.vscode/
+.idea/
+*.iml
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs e temporários
+*.log
+tmp/
+temp/
+*.tmp
+
+# Artefatos gerados por LaTeX
+*.aux
+*.bbl
+*.blg
+*.dvi
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz
+*.toc
+
+# Arquivos locais de banco e ferramentas
+*.db
+*.sqlite
+*.sqlite3
+.dbeaver/
