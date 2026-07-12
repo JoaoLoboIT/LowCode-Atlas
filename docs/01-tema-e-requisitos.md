@@ -5,7 +5,7 @@
 - Tema aprovado: sim
 - Escopo funcional inicial aprovado: sim
 - Integrantes e matrículas: PENDENTE DE PREENCHIMENTO PELO ALUNO
-- Stack tecnológica: A DEFINIR
+- Stack tecnológica: aprovada e registrada em `docs/02-decisoes-tecnicas.md`
 - Modelo conceitual: ainda não iniciado
 - Modelo lógico NoSQL: ainda não iniciado
 
@@ -232,12 +232,8 @@ Estas são exigências expressas do enunciado oficial:
 
 - nomes completos e matrículas dos integrantes;
 - refinamento e validação do indicador de atenção;
-- frontend;
-- backend e linguagem;
-- SGBD NoSQL e modelo;
-- driver oficial do SGBD;
-- estratégia de testes;
-- ferramentas de desenvolvimento e execução;
+- confirmação do professor sobre a interpretação da API HTTP própria entre
+  frontend e backend;
 - modelo conceitual e sua ferramenta;
 - modelo lógico NoSQL, validações e índices.
 

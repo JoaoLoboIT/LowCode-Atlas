@@ -64,15 +64,21 @@ pelo qual um modelo NoSQL seria apropriado.
 
 ## Tecnologias
 
-As tecnologias ainda não foram escolhidas. Até que o aluno aprove uma stack, use os
-marcadores abaixo e não os substitua por decisão unilateral:
+Stack aprovada pelo aluno em 12/07/2026:
 
-- Frontend: A DEFINIR
-- Backend/linguagem: A DEFINIR
-- SGBD NoSQL e modelo (documentos, chave-valor, colunar, grafo etc.): A DEFINIR
-- Driver oficial do SGBD: A DEFINIR
-- Testes: A DEFINIR
-- Ferramentas de desenvolvimento e execução: A DEFINIR
+- Frontend: React com TypeScript e Vite
+- Backend/linguagem: Node.js 24 LTS, TypeScript e Express 5
+- SGBD NoSQL e modelo: MongoDB Community Server 8.0, orientado a documentos,
+  executado localmente
+- Driver oficial do SGBD: pacote `mongodb` 7.x para Node.js, fornecido pelo MongoDB
+- Testes: Vitest para testes unitários e testes de integração da API com recursos
+  nativos do Node.js; ferramentas adicionais somente se justificadas
+- Ferramentas de desenvolvimento e execução: VS Code, npm, Git e GitHub; MongoDB
+  Compass apenas como ferramenta auxiliar de inspeção
+
+É proibido adicionar Mongoose, Prisma, TypeORM, Sequelize ou qualquer ORM, ODM ou
+biblioteca que abstraia o acesso ao MongoDB. Todo acesso ao banco deve ficar no
+backend e usar diretamente o driver oficial `mongodb`.
 
 Quando ajudar na escolha, compare poucas alternativas adequadas em termos de:
 
@@ -84,7 +90,7 @@ Quando ajudar na escolha, compare poucas alternativas adequadas em termos de:
 - viabilidade de concluir no prazo;
 - facilidade de explicar e defender as decisões no artigo e na apresentação.
 
-Registre aqui a stack somente depois da aprovação explícita do aluno.
+Altere esta stack somente depois de nova aprovação explícita do aluno.
 
 ## Etapas acadêmicas
 
