@@ -64,6 +64,102 @@ describe('API de aplicações', () => {
     expect(list.applications[0].internalCode).toBe('APP-001');
   });
 
+  it('edita os dados principais de uma aplicação', async () => {
+    const createResponse = await fetch(`${baseUrl}/api/applications`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(validApplication),
+    });
+    const created = await createResponse.json();
+
+    const updateResponse = await fetch(`${baseUrl}/api/applications/${created.application.id}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        ...validApplication,
+        internalCode: 'APP-PORTAL',
+        name: 'Portal Corporativo',
+        description: '',
+        status: 'development',
+        owner: null,
+        criticality: 'medium',
+      }),
+    });
+    const updated = await updateResponse.json();
+
+    expect(updateResponse.status).toBe(200);
+    expect(updated.application).toMatchObject({
+      internalCode: 'APP-PORTAL',
+      name: 'Portal Corporativo',
+      status: 'development',
+      owner: null,
+      criticality: 'medium',
+    });
+    expect(updated.application).not.toHaveProperty('description');
+
+    const detailsResponse = await fetch(`${baseUrl}/api/applications/${created.application.id}`);
+    await expect(detailsResponse.json()).resolves.toMatchObject({
+      application: { internalCode: 'APP-PORTAL', name: 'Portal Corporativo' },
+    });
+  });
+
+  it('filtra por equipe, ambiente, conector e criticidade e ordena por nome', async () => {
+    const firstResponse = await fetch(`${baseUrl}/api/applications`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(validApplication),
+    });
+    const first = await firstResponse.json();
+    await fetch(`${baseUrl}/api/applications/${first.application.id}/environments`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ type: 'production', url: '', status: 'active' }),
+    });
+    await fetch(`${baseUrl}/api/applications/${first.application.id}/connectors`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Dataverse',
+        category: 'database',
+        environmentId: null,
+        handlesSensitiveData: false,
+      }),
+    });
+
+    await fetch(`${baseUrl}/api/applications`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        ...validApplication,
+        internalCode: 'APP-002',
+        name: 'Central Financeira',
+        team: 'Financeiro',
+        status: 'development',
+        criticality: 'medium',
+      }),
+    });
+
+    const query = new URLSearchParams({
+      team: 'Automação',
+      environment: 'production',
+      connector: 'Data',
+      criticality: 'high',
+      sort: 'name-asc',
+    });
+    const filteredResponse = await fetch(`${baseUrl}/api/applications?${query}`);
+    const filtered = await filteredResponse.json();
+    expect(filteredResponse.status).toBe(200);
+    expect(filtered.applications).toHaveLength(1);
+    expect(filtered.applications[0].id).toBe(first.application.id);
+
+    const orderedResponse = await fetch(`${baseUrl}/api/applications?sort=name-asc`);
+    const ordered = await orderedResponse.json();
+    expect(ordered.applications.map((item: { name: string }) => item.name)).toEqual([
+      'Central Financeira',
+      'Portal de Solicitações',
+    ]);
+  });
+
   it('rejeita código interno duplicado', async () => {
     const request = () =>
       fetch(`${baseUrl}/api/applications`, {

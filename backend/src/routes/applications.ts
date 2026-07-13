@@ -2,10 +2,16 @@ import { Router } from 'express';
 
 import {
   applicationPlatforms,
+  applicationCriticalities,
+  applicationSorts,
   applicationStatuses,
+  environmentTypes,
+  type ApplicationCriticality,
   type ApplicationFilters,
   type ApplicationPlatform,
+  type ApplicationSort,
   type ApplicationStatus,
+  type EnvironmentType,
 } from '../domain/application.ts';
 import {
   addConnector,
@@ -14,6 +20,7 @@ import {
   findApplicationById,
   findApplications,
   insertApplication,
+  updateApplication,
 } from '../repositories/application-repository.ts';
 import {
   insertApplicationVersion,
@@ -37,6 +44,11 @@ applicationsRouter.get('/', async (request, response) => {
   const search = readQueryValue(request.query.search);
   const platformValue = readQueryValue(request.query.platform);
   const statusValue = readQueryValue(request.query.status);
+  const criticalityValue = readQueryValue(request.query.criticality);
+  const environmentValue = readQueryValue(request.query.environment);
+  const sortValue = readQueryValue(request.query.sort);
+  const team = readQueryValue(request.query.team);
+  const connector = readQueryValue(request.query.connector);
   const filters: ApplicationFilters = {
     ...(search ? { search } : {}),
     ...(platformValue && applicationPlatforms.includes(platformValue as ApplicationPlatform)
@@ -45,6 +57,18 @@ applicationsRouter.get('/', async (request, response) => {
     ...(statusValue && applicationStatuses.includes(statusValue as ApplicationStatus)
       ? { status: statusValue as ApplicationStatus }
       : {}),
+    ...(criticalityValue
+      && applicationCriticalities.includes(criticalityValue as ApplicationCriticality)
+      ? { criticality: criticalityValue as ApplicationCriticality }
+      : {}),
+    ...(environmentValue && environmentTypes.includes(environmentValue as EnvironmentType)
+      ? { environment: environmentValue as EnvironmentType }
+      : {}),
+    ...(sortValue && applicationSorts.includes(sortValue as ApplicationSort)
+      ? { sort: sortValue as ApplicationSort }
+      : {}),
+    ...(team ? { team } : {}),
+    ...(connector ? { connector } : {}),
   };
 
   const applications = await findApplications(filters);
@@ -56,6 +80,18 @@ applicationsRouter.post('/', async (request, response) => {
   const application = await insertApplication(input);
 
   response.status(201).json({ application });
+});
+
+applicationsRouter.patch('/:id', async (request, response) => {
+  const input = parseApplicationInput(request.body);
+  const result = await updateApplication(request.params.id ?? '', input);
+
+  if (result.status === 'not-found') {
+    response.status(404).json({ error: 'Aplicação não encontrada.' });
+    return;
+  }
+
+  response.json({ application: result.application });
 });
 
 applicationsRouter.get('/:id', async (request, response) => {

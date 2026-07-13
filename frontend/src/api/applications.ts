@@ -37,6 +37,11 @@ export async function listApplications(
   if (filters.search.trim()) search.set('search', filters.search.trim());
   if (filters.platform) search.set('platform', filters.platform);
   if (filters.status) search.set('status', filters.status);
+  if (filters.criticality) search.set('criticality', filters.criticality);
+  if (filters.team.trim()) search.set('team', filters.team.trim());
+  if (filters.environment) search.set('environment', filters.environment);
+  if (filters.connector.trim()) search.set('connector', filters.connector.trim());
+  search.set('sort', filters.sort);
 
   const response = await fetch(`/api/applications?${search.toString()}`, { signal });
   if (!response.ok) throw await readError(response);
@@ -50,6 +55,22 @@ export async function createApplication(
 ): Promise<Application> {
   const response = await fetch('/api/applications', {
     method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) throw await readError(response);
+
+  const body = (await response.json()) as { application: Application };
+  return body.application;
+}
+
+export async function updateApplication(
+  applicationId: string,
+  payload: CreateApplicationPayload,
+): Promise<Application> {
+  const response = await fetch(`/api/applications/${applicationId}`, {
+    method: 'PATCH',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(payload),
   });

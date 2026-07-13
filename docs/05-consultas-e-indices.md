@@ -102,8 +102,15 @@ os valores enumerados também são validados no SGBD.
     utilizados para o dashboard.
 11. Priorizar aplicações sem revisão, com revisão vencida, com ação necessária ou
     que utilizem conectores sensíveis.
+12. Filtrar o catálogo por equipe, tipo de ambiente, nome de conector e criticidade.
+13. Ordenar as aplicações por cadastro, atualização ou nome.
 
 A listagem está limitada a 100 resultados nesta primeira versão.
+
+A edição dos dados principais usa `findOneAndUpdate` e altera somente os campos
+validados do cadastro. Arrays embutidos e datas de criação são preservados; apenas
+`updatedAt` é renovado. O índice único continua protegendo o código interno quando ele
+é alterado.
 
 O cadastro de ambiente usa `findOneAndUpdate` com um filtro que rejeita atomicamente
 outro subdocumento do mesmo tipo. Como a operação sempre localiza primeiro a
@@ -115,6 +122,11 @@ atômica a aplicação, o ambiente escolhido e a ausência do mesmo nome normali
 mesmo escopo. A pesquisa por nome do conector usa expressão regular enquanto o
 volume é pequeno; um índice multikey específico será avaliado quando o padrão de
 busca exata e as agregações do dashboard forem definidos.
+
+Os filtros por ambiente e conector percorrem arrays pequenos e limitados dentro do
+documento da aplicação. Nesta escala de demonstração, não foram adicionados índices
+multikey separados. Essa decisão evita índices sem necessidade comprovada e deverá
+ser reavaliada na modelagem lógica com o volume e as consultas finais.
 
 O dashboard usa uma agregação com `$facet`, permitindo calcular em uma passagem os
 totais globais, as distribuições e o ranking de conectores. Os arrays de conectores

@@ -12,6 +12,11 @@ const initialFilters: ApplicationFilters = {
   search: '',
   platform: '',
   status: '',
+  criticality: '',
+  team: '',
+  environment: '',
+  connector: '',
+  sort: 'created-desc',
 };
 
 export function App() {

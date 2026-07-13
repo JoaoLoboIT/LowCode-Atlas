@@ -4,9 +4,13 @@ import {
   platformOptions,
   statusOptions,
   type Application,
+  type ApplicationCriticality,
   type ApplicationFilters,
   type ApplicationPlatform,
   type ApplicationStatus,
+  type ApplicationSort,
+  type EnvironmentType,
+  environmentTypeOptions,
 } from '../types/application';
 
 type ApplicationCatalogProps = {
@@ -26,6 +30,33 @@ export function ApplicationCatalog({
   onFiltersChange,
   onSelect,
 }: ApplicationCatalogProps) {
+  const advancedFilterCount = [
+    filters.team,
+    filters.environment,
+    filters.connector,
+    filters.criticality,
+  ].filter(Boolean).length;
+  const hasFilters = Boolean(
+    filters.search
+    || filters.platform
+    || filters.status
+    || advancedFilterCount
+    || filters.sort !== 'created-desc',
+  );
+
+  function clearFilters() {
+    onFiltersChange({
+      search: '',
+      platform: '',
+      status: '',
+      criticality: '',
+      team: '',
+      environment: '',
+      connector: '',
+      sort: 'created-desc',
+    });
+  }
+
   return (
     <section className="catalog-panel" aria-labelledby="catalog-title">
       <div className="section-heading catalog-heading">
@@ -70,7 +101,79 @@ export function ApplicationCatalog({
             <option key={option.value} value={option.value}>{option.label}</option>
           ))}
         </select>
+        <select
+          aria-label="Ordenar aplicações"
+          value={filters.sort}
+          onChange={(event) =>
+            onFiltersChange({ ...filters, sort: event.target.value as ApplicationSort })
+          }
+        >
+          <option value="created-desc">Mais recentes</option>
+          <option value="updated-desc">Atualizadas recentemente</option>
+          <option value="name-asc">Nome de A a Z</option>
+        </select>
       </div>
+
+      <details className="advanced-filters" open={advancedFilterCount > 0 || undefined}>
+        <summary>
+          Mais filtros
+          {advancedFilterCount > 0 && <span>{advancedFilterCount}</span>}
+        </summary>
+        <div className="advanced-filter-grid">
+          <label>
+            <span>Equipe</span>
+            <input
+              placeholder="Ex.: Automação"
+              value={filters.team}
+              onChange={(event) => onFiltersChange({ ...filters, team: event.target.value })}
+            />
+          </label>
+          <label>
+            <span>Ambiente</span>
+            <select
+              value={filters.environment}
+              onChange={(event) => onFiltersChange({
+                ...filters,
+                environment: event.target.value as '' | EnvironmentType,
+              })}
+            >
+              <option value="">Todos os ambientes</option>
+              {environmentTypeOptions.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>Conector</span>
+            <input
+              placeholder="Ex.: Dataverse"
+              value={filters.connector}
+              onChange={(event) => onFiltersChange({ ...filters, connector: event.target.value })}
+            />
+          </label>
+          <label>
+            <span>Criticidade</span>
+            <select
+              value={filters.criticality}
+              onChange={(event) => onFiltersChange({
+                ...filters,
+                criticality: event.target.value as '' | ApplicationCriticality,
+              })}
+            >
+              <option value="">Todas as criticidades</option>
+              {criticalityOptions.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </details>
+
+      {hasFilters && (
+        <button className="clear-filters" type="button" onClick={clearFilters}>
+          Limpar filtros
+        </button>
+      )}
 
       {loading && <div className="catalog-message">Atualizando catálogo…</div>}
       {error && <div className="catalog-message is-error" role="alert">{error}</div>}

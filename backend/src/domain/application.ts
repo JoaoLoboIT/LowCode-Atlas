@@ -39,6 +39,8 @@ export const governanceReviewResults = [
   'action-required',
 ] as const;
 
+export const applicationSorts = ['created-desc', 'updated-desc', 'name-asc'] as const;
+
 export type ApplicationPlatform = (typeof applicationPlatforms)[number];
 export type ApplicationStatus = (typeof applicationStatuses)[number];
 export type ApplicationCriticality = (typeof applicationCriticalities)[number];
@@ -46,6 +48,7 @@ export type EnvironmentType = (typeof environmentTypes)[number];
 export type EnvironmentStatus = (typeof environmentStatuses)[number];
 export type ConnectorCategory = (typeof connectorCategories)[number];
 export type GovernanceReviewResult = (typeof governanceReviewResults)[number];
+export type ApplicationSort = (typeof applicationSorts)[number];
 
 export type CreateEnvironmentInput = {
   type: EnvironmentType;
@@ -116,6 +119,11 @@ export type ApplicationFilters = {
   search?: string;
   platform?: ApplicationPlatform;
   status?: ApplicationStatus;
+  criticality?: ApplicationCriticality;
+  team?: string;
+  environment?: EnvironmentType;
+  connector?: string;
+  sort?: ApplicationSort;
 };
 
 export type CreateApplicationVersionInput = {

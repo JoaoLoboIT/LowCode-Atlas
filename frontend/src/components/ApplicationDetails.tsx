@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 
 import { ApiError, createEnvironment, getApplication } from '../api/applications';
 import { ConnectorSection } from './ConnectorSection';
+import { ApplicationGeneralData } from './ApplicationGeneralData';
 import { GovernanceSection } from './GovernanceSection';
 import { VersionHistorySection } from './VersionHistorySection';
 import {
@@ -9,7 +10,6 @@ import {
   environmentStatusOptions,
   environmentTypeOptions,
   findOptionLabel,
-  platformOptions,
   statusOptions,
   type Application,
   type CreateEnvironmentPayload,
@@ -128,20 +128,13 @@ export function ApplicationDetails({
       </div>
 
       <div className="details-grid">
-        <article className="details-panel">
-          <div className="section-heading">
-            <div>
-              <p className="section-kicker">Visão geral</p>
-              <h2>Dados da aplicação</h2>
-            </div>
-          </div>
-          <dl className="details-data">
-            <DetailItem label="Plataforma" value={findOptionLabel(platformOptions, application.platform)} />
-            <DetailItem label="Equipe" value={application.team} />
-            <DetailItem label="Responsável" value={application.owner ?? 'Não informado'} />
-            <DetailItem label="Atualizado em" value={formatDate(application.updatedAt)} />
-          </dl>
-        </article>
+        <ApplicationGeneralData
+          application={application}
+          onUpdated={(updatedApplication) => {
+            setApplication(updatedApplication);
+            onChanged();
+          }}
+        />
 
         <article className="details-panel environments-panel">
           <div className="section-heading">
@@ -266,20 +259,4 @@ export function ApplicationDetails({
       <VersionHistorySection application={application} />
     </section>
   );
-}
-
-function DetailItem({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt>{label}</dt>
-      <dd>{value}</dd>
-    </div>
-  );
-}
-
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat('pt-BR', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  }).format(new Date(value));
 }

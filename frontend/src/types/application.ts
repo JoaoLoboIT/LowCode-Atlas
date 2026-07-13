@@ -53,6 +53,7 @@ export type EnvironmentType = (typeof environmentTypeOptions)[number]['value'];
 export type EnvironmentStatus = (typeof environmentStatusOptions)[number]['value'];
 export type ConnectorCategory = (typeof connectorCategoryOptions)[number]['value'];
 export type GovernanceReviewResult = (typeof governanceReviewResultOptions)[number]['value'];
+export type ApplicationSort = 'created-desc' | 'updated-desc' | 'name-asc';
 
 export type ApplicationEnvironment = {
   id: string;
@@ -188,6 +189,11 @@ export type ApplicationFilters = {
   search: string;
   platform: '' | ApplicationPlatform;
   status: '' | ApplicationStatus;
+  criticality: '' | ApplicationCriticality;
+  team: string;
+  environment: '' | EnvironmentType;
+  connector: string;
+  sort: ApplicationSort;
 };
 
 export function findOptionLabel(

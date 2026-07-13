@@ -1,6 +1,7 @@
 import {
   ObjectId,
   type Filter,
+  type Sort,
   type WithId,
 } from 'mongodb';
 
@@ -54,6 +55,10 @@ export type AddConnectorResult =
 
 export type AddGovernanceReviewResult =
   | { status: 'created'; application: ApplicationView }
+  | { status: 'not-found' };
+
+export type UpdateApplicationResult =
+  | { status: 'updated'; application: ApplicationView }
   | { status: 'not-found' };
 
 function escapeRegularExpression(value: string): string {
@@ -140,6 +145,12 @@ export async function findApplications(filters: ApplicationFilters): Promise<App
 
   if (filters.platform) query.platform = filters.platform;
   if (filters.status) query.status = filters.status;
+  if (filters.criticality) query.criticality = filters.criticality;
+  if (filters.environment) query['environments.type'] = filters.environment;
+  if (filters.team) query.team = new RegExp(escapeRegularExpression(filters.team), 'i');
+  if (filters.connector) {
+    query['connectors.name'] = new RegExp(escapeRegularExpression(filters.connector), 'i');
+  }
 
   if (filters.search) {
     const expression = new RegExp(escapeRegularExpression(filters.search), 'i');
@@ -152,13 +163,52 @@ export async function findApplications(filters: ApplicationFilters): Promise<App
     ];
   }
 
+  const sort: Sort = filters.sort === 'name-asc'
+    ? { name: 1 }
+    : filters.sort === 'updated-desc'
+      ? { updatedAt: -1, name: 1 }
+      : { createdAt: -1, name: 1 };
+
   const documents = await collection
     .find(query)
-    .sort({ createdAt: -1 })
+    .collation({ locale: 'pt', strength: 1 })
+    .sort(sort)
     .limit(100)
     .toArray();
 
   return documents.map(toView);
+}
+
+export async function updateApplication(
+  applicationId: string,
+  input: CreateApplicationInput,
+): Promise<UpdateApplicationResult> {
+  if (!ObjectId.isValid(applicationId)) return { status: 'not-found' };
+
+  const collection = await getCollection();
+  const updatedAt = new Date();
+  const updated = await collection.findOneAndUpdate(
+    { _id: new ObjectId(applicationId) },
+    {
+      $set: {
+        internalCode: input.internalCode,
+        name: input.name,
+        platform: input.platform,
+        team: input.team,
+        owner: input.owner,
+        status: input.status,
+        criticality: input.criticality,
+        updatedAt,
+        ...(input.description ? { description: input.description } : {}),
+      },
+      ...(input.description ? {} : { $unset: { description: '' } }),
+    },
+    { returnDocument: 'after' },
+  );
+
+  return updated
+    ? { status: 'updated', application: toView(updated) }
+    : { status: 'not-found' };
 }
 
 export async function findApplicationById(id: string): Promise<ApplicationView | null> {
