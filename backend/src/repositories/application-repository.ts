@@ -8,6 +8,7 @@ import type {
   ApplicationFilters,
   ApplicationView,
   CreateApplicationInput,
+  CreateConnectorInput,
   CreateEnvironmentInput,
 } from '../domain/application.ts';
 import { ensureDatabaseStructure } from '../database/setup.ts';
@@ -18,9 +19,17 @@ type ApplicationEnvironmentDocument = CreateEnvironmentInput & {
   createdAt: Date;
 };
 
+type ApplicationConnectorDocument = Omit<CreateConnectorInput, 'environmentId'> & {
+  _id: ObjectId;
+  key: string;
+  environmentId: ObjectId | null;
+  createdAt: Date;
+};
+
 type ApplicationDocument = CreateApplicationInput & {
   _id?: ObjectId;
   environments: ApplicationEnvironmentDocument[];
+  connectors: ApplicationConnectorDocument[];
   createdAt: Date;
   updatedAt: Date;
 };
@@ -28,6 +37,12 @@ type ApplicationDocument = CreateApplicationInput & {
 export type AddEnvironmentResult =
   | { status: 'created'; application: ApplicationView }
   | { status: 'duplicate' }
+  | { status: 'not-found' };
+
+export type AddConnectorResult =
+  | { status: 'created'; application: ApplicationView }
+  | { status: 'duplicate' }
+  | { status: 'invalid-environment' }
   | { status: 'not-found' };
 
 function escapeRegularExpression(value: string): string {
@@ -53,6 +68,15 @@ function toView(document: WithId<ApplicationDocument>): ApplicationView {
       ...(environment.notes ? { notes: environment.notes } : {}),
       createdAt: environment.createdAt.toISOString(),
     })),
+    connectors: (document.connectors ?? []).map((connector) => ({
+      id: connector._id.toHexString(),
+      name: connector.name,
+      category: connector.category,
+      environmentId: connector.environmentId?.toHexString() ?? null,
+      handlesSensitiveData: connector.handlesSensitiveData,
+      ...(connector.notes ? { notes: connector.notes } : {}),
+      createdAt: connector.createdAt.toISOString(),
+    })),
     createdAt: document.createdAt.toISOString(),
     updatedAt: document.updatedAt.toISOString(),
   };
@@ -70,6 +94,7 @@ export async function insertApplication(input: CreateApplicationInput): Promise<
   const document = {
     ...input,
     environments: [],
+    connectors: [],
     createdAt: now,
     updatedAt: now,
   };
@@ -92,6 +117,7 @@ export async function findApplications(filters: ApplicationFilters): Promise<App
       { name: expression },
       { team: expression },
       { owner: expression },
+      { 'connectors.name': expression },
     ];
   }
 
@@ -143,4 +169,59 @@ export async function addEnvironment(
 
   const exists = await collection.countDocuments({ _id: applicationObjectId }, { limit: 1 });
   return exists > 0 ? { status: 'duplicate' } : { status: 'not-found' };
+}
+
+export async function addConnector(
+  applicationId: string,
+  input: CreateConnectorInput,
+): Promise<AddConnectorResult> {
+  if (!ObjectId.isValid(applicationId)) return { status: 'not-found' };
+
+  const collection = await getCollection();
+  const applicationObjectId = new ObjectId(applicationId);
+  const environmentObjectId = input.environmentId ? new ObjectId(input.environmentId) : null;
+  const now = new Date();
+  const key = input.name.toLocaleLowerCase('pt-BR');
+  const connector: ApplicationConnectorDocument = {
+    _id: new ObjectId(),
+    key,
+    name: input.name,
+    category: input.category,
+    environmentId: environmentObjectId,
+    handlesSensitiveData: input.handlesSensitiveData,
+    ...(input.notes ? { notes: input.notes } : {}),
+    createdAt: now,
+  };
+
+  const query: Filter<ApplicationDocument> = {
+    _id: applicationObjectId,
+    connectors: {
+      $not: {
+        $elemMatch: { key, environmentId: environmentObjectId },
+      },
+    },
+  };
+  if (environmentObjectId) query['environments._id'] = environmentObjectId;
+
+  const updated = await collection.findOneAndUpdate(
+    query,
+    {
+      $push: { connectors: connector },
+      $set: { updatedAt: now },
+    },
+    { returnDocument: 'after' },
+  );
+
+  if (updated) return { status: 'created', application: toView(updated) };
+
+  const application = await collection.findOne({ _id: applicationObjectId });
+  if (!application) return { status: 'not-found' };
+  if (
+    environmentObjectId
+    && !application.environments.some((environment) => environment._id.equals(environmentObjectId))
+  ) {
+    return { status: 'invalid-environment' };
+  }
+
+  return { status: 'duplicate' };
 }

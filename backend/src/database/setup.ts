@@ -4,6 +4,7 @@ import {
   applicationCriticalities,
   applicationPlatforms,
   applicationStatuses,
+  connectorCategories,
   environmentStatuses,
   environmentTypes,
 } from '../domain/application.ts';
@@ -24,6 +25,7 @@ const applicationValidator: Document = {
       'status',
       'criticality',
       'environments',
+      'connectors',
       'createdAt',
       'updatedAt',
     ],
@@ -52,6 +54,31 @@ const applicationValidator: Document = {
           },
         },
       },
+      connectors: {
+        bsonType: 'array',
+        items: {
+          bsonType: 'object',
+          required: [
+            '_id',
+            'key',
+            'name',
+            'category',
+            'environmentId',
+            'handlesSensitiveData',
+            'createdAt',
+          ],
+          properties: {
+            _id: { bsonType: 'objectId' },
+            key: { bsonType: 'string', minLength: 2, maxLength: 100 },
+            name: { bsonType: 'string', minLength: 2, maxLength: 100 },
+            category: { enum: [...connectorCategories] },
+            environmentId: { bsonType: ['objectId', 'null'] },
+            handlesSensitiveData: { bsonType: 'bool' },
+            notes: { bsonType: 'string', maxLength: 300 },
+            createdAt: { bsonType: 'date' },
+          },
+        },
+      },
       createdAt: { bsonType: 'date' },
       updatedAt: { bsonType: 'date' },
     },
@@ -66,6 +93,10 @@ async function applyDatabaseStructure(): Promise<void> {
     await database.collection(applicationsCollection).updateMany(
       { environments: { $exists: false } },
       { $set: { environments: [] } },
+    );
+    await database.collection(applicationsCollection).updateMany(
+      { connectors: { $exists: false } },
+      { $set: { connectors: [] } },
     );
     await database.command({
       collMod: applicationsCollection,

@@ -2,6 +2,7 @@ import type {
   Application,
   ApplicationFilters,
   CreateApplicationPayload,
+  CreateConnectorPayload,
   CreateEnvironmentPayload,
 } from '../types/application';
 
@@ -72,6 +73,25 @@ export async function createEnvironment(
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) throw await readError(response);
+
+  const body = (await response.json()) as { application: Application };
+  return body.application;
+}
+
+export async function createConnector(
+  applicationId: string,
+  payload: CreateConnectorPayload,
+): Promise<Application> {
+  const response = await fetch(`/api/applications/${applicationId}/connectors`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      ...payload,
+      environmentId: payload.environmentId || null,
+    }),
   });
 
   if (!response.ok) throw await readError(response);

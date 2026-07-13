@@ -24,11 +24,21 @@ export const environmentTypes = [
 
 export const environmentStatuses = ['active', 'inactive'] as const;
 
+export const connectorCategories = [
+  'database',
+  'api',
+  'file-storage',
+  'productivity',
+  'messaging',
+  'custom',
+] as const;
+
 export type ApplicationPlatform = (typeof applicationPlatforms)[number];
 export type ApplicationStatus = (typeof applicationStatuses)[number];
 export type ApplicationCriticality = (typeof applicationCriticalities)[number];
 export type EnvironmentType = (typeof environmentTypes)[number];
 export type EnvironmentStatus = (typeof environmentStatuses)[number];
+export type ConnectorCategory = (typeof connectorCategories)[number];
 
 export type CreateEnvironmentInput = {
   type: EnvironmentType;
@@ -38,6 +48,19 @@ export type CreateEnvironmentInput = {
 };
 
 export type ApplicationEnvironmentView = CreateEnvironmentInput & {
+  id: string;
+  createdAt: string;
+};
+
+export type CreateConnectorInput = {
+  name: string;
+  category: ConnectorCategory;
+  environmentId: string | null;
+  handlesSensitiveData: boolean;
+  notes?: string;
+};
+
+export type ApplicationConnectorView = CreateConnectorInput & {
   id: string;
   createdAt: string;
 };
@@ -56,6 +79,7 @@ export type CreateApplicationInput = {
 export type ApplicationView = CreateApplicationInput & {
   id: string;
   environments: ApplicationEnvironmentView[];
+  connectors: ApplicationConnectorView[];
   createdAt: string;
   updatedAt: string;
 };

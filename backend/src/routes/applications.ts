@@ -8,12 +8,17 @@ import {
   type ApplicationStatus,
 } from '../domain/application.ts';
 import {
+  addConnector,
   addEnvironment,
   findApplicationById,
   findApplications,
   insertApplication,
 } from '../repositories/application-repository.ts';
-import { parseApplicationInput, parseEnvironmentInput } from '../validation/application.ts';
+import {
+  parseApplicationInput,
+  parseConnectorInput,
+  parseEnvironmentInput,
+} from '../validation/application.ts';
 
 export const applicationsRouter = Router();
 
@@ -69,6 +74,34 @@ applicationsRouter.post('/:id/environments', async (request, response) => {
     response.status(409).json({
       error: 'Essa aplicação já possui um ambiente desse tipo.',
       fields: { type: 'Escolha outro tipo de ambiente.' },
+    });
+    return;
+  }
+
+  response.status(201).json({ application: result.application });
+});
+
+applicationsRouter.post('/:id/connectors', async (request, response) => {
+  const input = parseConnectorInput(request.body);
+  const result = await addConnector(request.params.id ?? '', input);
+
+  if (result.status === 'not-found') {
+    response.status(404).json({ error: 'Aplicação não encontrada.' });
+    return;
+  }
+
+  if (result.status === 'invalid-environment') {
+    response.status(400).json({
+      error: 'O ambiente selecionado não pertence a essa aplicação.',
+      fields: { environmentId: 'Selecione um ambiente cadastrado na aplicação.' },
+    });
+    return;
+  }
+
+  if (result.status === 'duplicate') {
+    response.status(409).json({
+      error: 'Esse conector já foi cadastrado no mesmo escopo.',
+      fields: { name: 'Use outro nome ou selecione outro ambiente.' },
     });
     return;
   }

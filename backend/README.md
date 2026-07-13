@@ -19,7 +19,10 @@ npm.cmd run build --workspace backend
 
 - `GET /api/health`: verifica API e MongoDB;
 - `GET /api/applications`: lista e filtra aplicações;
-- `POST /api/applications`: valida e cadastra uma aplicação.
+- `POST /api/applications`: valida e cadastra uma aplicação;
+- `GET /api/applications/:id`: consulta detalhes, ambientes e conectores;
+- `POST /api/applications/:id/environments`: adiciona um ambiente;
+- `POST /api/applications/:id/connectors`: adiciona um conector ou fonte de dados.
 
 Os filtros aceitos na listagem são `search`, `platform` e `status`.
 

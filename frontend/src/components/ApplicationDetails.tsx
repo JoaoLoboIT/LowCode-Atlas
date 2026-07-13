@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 
 import { ApiError, createEnvironment, getApplication } from '../api/applications';
+import { ConnectorSection } from './ConnectorSection';
 import {
   criticalityOptions,
   environmentStatusOptions,
@@ -243,6 +244,14 @@ export function ApplicationDetails({
           )}
         </aside>
       </div>
+
+      <ConnectorSection
+        application={application}
+        onUpdated={(updatedApplication) => {
+          setApplication(updatedApplication);
+          onChanged();
+        }}
+      />
     </section>
   );
 }

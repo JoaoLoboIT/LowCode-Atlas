@@ -31,17 +31,37 @@ export const environmentStatusOptions = [
   { value: 'inactive', label: 'Inativo' },
 ] as const;
 
+export const connectorCategoryOptions = [
+  { value: 'database', label: 'Banco de dados' },
+  { value: 'api', label: 'API ou serviço web' },
+  { value: 'file-storage', label: 'Arquivos e armazenamento' },
+  { value: 'productivity', label: 'Produtividade' },
+  { value: 'messaging', label: 'Mensageria' },
+  { value: 'custom', label: 'Personalizado' },
+] as const;
+
 export type ApplicationPlatform = (typeof platformOptions)[number]['value'];
 export type ApplicationStatus = (typeof statusOptions)[number]['value'];
 export type ApplicationCriticality = (typeof criticalityOptions)[number]['value'];
 export type EnvironmentType = (typeof environmentTypeOptions)[number]['value'];
 export type EnvironmentStatus = (typeof environmentStatusOptions)[number]['value'];
+export type ConnectorCategory = (typeof connectorCategoryOptions)[number]['value'];
 
 export type ApplicationEnvironment = {
   id: string;
   type: EnvironmentType;
   url: string | null;
   status: EnvironmentStatus;
+  notes?: string;
+  createdAt: string;
+};
+
+export type ApplicationConnector = {
+  id: string;
+  name: string;
+  category: ConnectorCategory;
+  environmentId: string | null;
+  handlesSensitiveData: boolean;
   notes?: string;
   createdAt: string;
 };
@@ -57,19 +77,28 @@ export type Application = {
   status: ApplicationStatus;
   criticality: ApplicationCriticality;
   environments: ApplicationEnvironment[];
+  connectors: ApplicationConnector[];
   createdAt: string;
   updatedAt: string;
 };
 
 export type CreateApplicationPayload = Omit<
   Application,
-  'id' | 'environments' | 'createdAt' | 'updatedAt'
+  'id' | 'environments' | 'connectors' | 'createdAt' | 'updatedAt'
 >;
 
 export type CreateEnvironmentPayload = {
   type: EnvironmentType;
   url: string;
   status: EnvironmentStatus;
+  notes: string;
+};
+
+export type CreateConnectorPayload = {
+  name: string;
+  category: ConnectorCategory;
+  environmentId: string;
+  handlesSensitiveData: boolean;
   notes: string;
 };
 

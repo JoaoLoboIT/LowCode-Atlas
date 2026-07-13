@@ -22,11 +22,12 @@ Campos implementados inicialmente:
 | `status` | string enumerada | Situação no ciclo de vida |
 | `criticality` | string enumerada | Criticidade de negócio |
 | `environments` | array de subdocumentos | Ambientes pertencentes à aplicação |
+| `connectors` | array de subdocumentos | Conectores e fontes de dados utilizados |
 | `createdAt` | date | Momento do cadastro |
 | `updatedAt` | date | Última atualização |
 
-Conectores, revisões e versões ainda não foram adicionados. A decisão definitiva de
-embuti-los ou referenciá-los será tomada durante a modelagem lógica, com base nas
+Revisões e versões ainda não foram adicionadas. A decisão definitiva de
+embutir ou referenciar essas estruturas será tomada durante a modelagem lógica, com base nas
 consultas completas.
 
 ### Subdocumentos `environments`
@@ -36,6 +37,14 @@ ambiente foi embutido operacionalmente porque pertence a uma única aplicação,
 máximo quatro tipos conhecidos e a consulta de detalhes precisa carregar aplicação
 e ambientes em conjunto. Essa é uma decisão operacional inicial, ainda sujeita à
 validação formal na Etapa 3.
+
+### Subdocumentos `connectors`
+
+Cada item possui `_id`, chave normalizada interna, nome, categoria, referência
+opcional ao `_id` de um ambiente, indicador de dados sensíveis, observações e data de
+cadastro. O conector foi embutido porque pertence ao agregado da aplicação e precisa
+ser exibido junto aos detalhes. A referência interna evita duplicar os dados do
+ambiente dentro de cada conector.
 
 ## Validações atuais
 
@@ -47,6 +56,10 @@ validação formal na Etapa 3.
 - uma aplicação pode ter no máximo um ambiente de cada tipo;
 - tipos e situações de ambiente aceitam somente os valores conhecidos;
 - URLs de ambiente, quando informadas, precisam usar HTTP ou HTTPS;
+- conectores exigem nome, categoria e indicação sobre dados sensíveis;
+- um ambiente selecionado precisa pertencer à mesma aplicação;
+- o mesmo nome de conector não pode se repetir no mesmo ambiente ou escopo
+  compartilhado;
 - documentos fora dos tipos definidos são rejeitados pelo próprio MongoDB.
 
 A regra de responsável em produção é validada pelo backend. As regras estruturais e
@@ -55,11 +68,11 @@ os valores enumerados também são validados no SGBD.
 ## Consultas implementadas
 
 1. Listar as aplicações mais recentes.
-2. Pesquisar por código, nome, equipe ou responsável.
+2. Pesquisar por código, nome, equipe, responsável ou nome de conector.
 3. Filtrar por plataforma.
 4. Filtrar por situação.
 5. Combinar plataforma e situação.
-6. Consultar uma aplicação e seus ambientes pelo identificador.
+6. Consultar uma aplicação, seus ambientes e conectores pelo identificador.
 
 A listagem está limitada a 100 resultados nesta primeira versão.
 
@@ -67,6 +80,12 @@ O cadastro de ambiente usa `findOneAndUpdate` com um filtro que rejeita atomicam
 outro subdocumento do mesmo tipo. Como a operação sempre localiza primeiro a
 aplicação por `_id` e o array tem no máximo quatro itens, não foi criado um índice
 multikey apenas para `environments.type` nesta etapa.
+
+O cadastro de conector também usa `findOneAndUpdate`: o filtro verifica de forma
+atômica a aplicação, o ambiente escolhido e a ausência do mesmo nome normalizado no
+mesmo escopo. A pesquisa por nome do conector usa expressão regular enquanto o
+volume é pequeno; um índice multikey específico será avaliado quando o padrão de
+busca exata e as agregações do dashboard forem definidos.
 
 ## Índices
 
@@ -89,5 +108,5 @@ quando volume e padrões de consulta forem refinados.
 
 O arquivo `backend/src/repositories/application-repository.ts` chama diretamente os
 métodos do driver oficial: `insertOne`, `find`, `sort`, `limit` e `createIndexes`.
-O fluxo de ambientes acrescenta `findOne`, `findOneAndUpdate`, `updateMany` e
-`countDocuments`. Não há ORM, ODM ou biblioteca intermediária.
+Os fluxos de ambientes e conectores acrescentam `findOne`, `findOneAndUpdate`,
+`updateMany` e `countDocuments`. Não há ORM, ODM ou biblioteca intermediária.

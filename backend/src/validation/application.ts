@@ -2,13 +2,16 @@ import {
   applicationCriticalities,
   applicationPlatforms,
   applicationStatuses,
+  connectorCategories,
   environmentStatuses,
   environmentTypes,
   type ApplicationCriticality,
   type ApplicationPlatform,
   type ApplicationStatus,
   type CreateApplicationInput,
+  type CreateConnectorInput,
   type CreateEnvironmentInput,
+  type ConnectorCategory,
   type EnvironmentStatus,
   type EnvironmentType,
 } from '../domain/application.ts';
@@ -175,6 +178,51 @@ export function parseEnvironmentInput(body: unknown): CreateEnvironmentInput {
     type,
     url,
     status,
+    ...(notes ? { notes } : {}),
+  };
+}
+
+export function parseConnectorInput(body: unknown): CreateConnectorInput {
+  if (!isObject(body)) {
+    throw new ApplicationValidationError({ body: 'O corpo da requisição deve ser um objeto.' });
+  }
+
+  const errors: Record<string, string> = {};
+  const name = readRequiredText(body.name, 'name', 'Nome', 2, 100, errors);
+  const category = readEnum<ConnectorCategory>(
+    body.category,
+    'category',
+    connectorCategories,
+    errors,
+  );
+
+  let environmentId: string | null = null;
+  if (body.environmentId !== null && body.environmentId !== undefined && body.environmentId !== '') {
+    if (typeof body.environmentId !== 'string' || !/^[a-f\d]{24}$/i.test(body.environmentId)) {
+      errors.environmentId = 'Selecione um ambiente válido.';
+    } else {
+      environmentId = body.environmentId;
+    }
+  }
+
+  if (typeof body.handlesSensitiveData !== 'boolean') {
+    errors.handlesSensitiveData = 'Informe se o conector trata dados sensíveis.';
+  }
+
+  const notes = typeof body.notes === 'string' ? body.notes.trim() : '';
+  if (notes.length > 300) {
+    errors.notes = 'Observações devem ter no máximo 300 caracteres.';
+  }
+
+  if (Object.keys(errors).length > 0) {
+    throw new ApplicationValidationError(errors);
+  }
+
+  return {
+    name,
+    category,
+    environmentId,
+    handlesSensitiveData: body.handlesSensitiveData as boolean,
     ...(notes ? { notes } : {}),
   };
 }

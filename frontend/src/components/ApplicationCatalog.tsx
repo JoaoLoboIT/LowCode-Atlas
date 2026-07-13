@@ -41,7 +41,7 @@ export function ApplicationCatalog({
           <span className="sr-only">Pesquisar aplicações</span>
           <input
             type="search"
-            placeholder="Pesquisar nome, código ou equipe"
+            placeholder="Pesquisar nome, código, equipe ou conector"
             value={filters.search}
             onChange={(event) => onFiltersChange({ ...filters, search: event.target.value })}
           />

@@ -163,4 +163,101 @@ describe('API de aplicações', () => {
       fields: { type: expect.any(String) },
     });
   });
+
+  it('adiciona um conector vinculado a um ambiente', async () => {
+    const createResponse = await fetch(`${baseUrl}/api/applications`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(validApplication),
+    });
+    const created = await createResponse.json();
+    const applicationId = created.application.id as string;
+
+    expect(created.application.connectors).toEqual([]);
+
+    const environmentResponse = await fetch(
+      `${baseUrl}/api/applications/${applicationId}/environments`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ type: 'production', url: '', status: 'active' }),
+      },
+    );
+    const environmentResult = await environmentResponse.json();
+    const environmentId = environmentResult.application.environments[0].id as string;
+
+    const connectorResponse = await fetch(
+      `${baseUrl}/api/applications/${applicationId}/connectors`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Dataverse',
+          category: 'database',
+          environmentId,
+          handlesSensitiveData: true,
+          notes: 'Armazena solicitações e dados dos responsáveis.',
+        }),
+      },
+    );
+    const connectorResult = await connectorResponse.json();
+
+    expect(connectorResponse.status).toBe(201);
+    expect(connectorResult.application.connectors[0]).toMatchObject({
+      name: 'Dataverse',
+      category: 'database',
+      environmentId,
+      handlesSensitiveData: true,
+    });
+    expect(connectorResult.application.connectors[0].id).toBeTypeOf('string');
+
+    const searchResponse = await fetch(`${baseUrl}/api/applications?search=Dataverse`);
+    const searchResult = await searchResponse.json();
+    expect(searchResponse.status).toBe(200);
+    expect(searchResult.total).toBe(1);
+    expect(searchResult.applications[0].id).toBe(applicationId);
+  });
+
+  it('valida o ambiente e impede conector duplicado no mesmo escopo', async () => {
+    const createResponse = await fetch(`${baseUrl}/api/applications`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(validApplication),
+    });
+    const created = await createResponse.json();
+    const endpoint = `${baseUrl}/api/applications/${created.application.id}/connectors`;
+    const connector = {
+      name: 'SharePoint',
+      category: 'productivity',
+      environmentId: null,
+      handlesSensitiveData: false,
+    };
+
+    expect((await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(connector),
+    })).status).toBe(201);
+
+    const duplicate = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...connector, name: 'sharepoint' }),
+    });
+    expect(duplicate.status).toBe(409);
+
+    const invalidEnvironment = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        ...connector,
+        name: 'API corporativa',
+        environmentId: '507f1f77bcf86cd799439011',
+      }),
+    });
+    expect(invalidEnvironment.status).toBe(400);
+    await expect(invalidEnvironment.json()).resolves.toMatchObject({
+      fields: { environmentId: expect.any(String) },
+    });
+  });
 });
