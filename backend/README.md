@@ -1,0 +1,19 @@
+# Backend
+
+API HTTP do LowCode Atlas construída com Node.js, TypeScript e Express.
+
+O acesso ao MongoDB está concentrado em `src/database/mongo.ts` e utiliza diretamente
+o driver oficial `mongodb`. Não há ORM, ODM ou biblioteca de abstração do banco.
+
+## Comandos
+
+Execute a partir da raiz do repositório:
+
+```powershell
+npm.cmd run dev:backend
+npm.cmd run test --workspace backend
+npm.cmd run build --workspace backend
+```
+
+As variáveis aceitas estão documentadas no `.env.example` da raiz. Os valores locais
+padrão funcionam sem criar um arquivo `.env`.

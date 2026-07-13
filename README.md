@@ -9,8 +9,8 @@ revisões de governança e histórico de versões.
 
 ## Situação atual
 
-O projeto está concluindo a **Etapa 1 - Definição do problema**. O tema, o escopo
-funcional inicial e a stack foram aprovados. Ainda não há implementação.
+O projeto concluiu a definição inicial do problema e da stack. O primeiro incremento
+vertical conecta a interface React à API Express e ao MongoDB local.
 
 - Frontend: React, TypeScript e Vite
 - Backend: Node.js 24 LTS, TypeScript e Express 5
@@ -33,24 +33,64 @@ sem depender de linha de comando ou de aplicativo administrativo do banco.
 A fonte oficial dos requisitos acadêmicos é o arquivo `Projeto Prático.pdf` na raiz
 do repositório. As regras de colaboração do projeto estão em `AGENTS.md`.
 
+## Executar o primeiro incremento
+
+Pré-requisitos verificados no ambiente de desenvolvimento:
+
+- Node.js 24 LTS;
+- npm 11;
+- MongoDB Community Server 8.0.
+
+Em um novo terminal do VS Code, execute:
+
+```powershell
+.\database\start-mongodb.cmd
+npm.cmd install
+npm.cmd run dev
+```
+
+Abra `http://127.0.0.1:5173`. A página deve mostrar a API e o MongoDB como
+conectados. O backend responde diretamente em `http://127.0.0.1:3000/api/health`.
+
+Para encerrar o banco ao final:
+
+```powershell
+.\database\stop-mongodb.cmd
+```
+
+### Verificações
+
+```powershell
+npm.cmd run test
+npm.cmd run typecheck
+npm.cmd run build
+```
+
+Usamos `npm.cmd` no PowerShell porque a política atual do Windows bloqueia o wrapper
+`npm.ps1`. Essa limitação não afeta o Node.js nem a aplicação.
+
 ## Organização
 
-A estrutura será criada gradualmente conforme o avanço das etapas. Não há código de
-frontend, backend ou banco neste momento.
+A estrutura continuará crescendo gradualmente. Neste momento, frontend e backend
+contêm apenas a base de diagnóstico; as funcionalidades de negócio ainda não foram
+implementadas.
 
 ```text
 .
 |-- AGENTS.md
 |-- Projeto Prático.pdf
 |-- README.md
+|-- backend/
+|-- database/
 |-- docs/
 |   |-- 01-tema-e-requisitos.md
 |   `-- 02-decisoes-tecnicas.md
+|-- frontend/
 `-- modelosparapublicaodeartigos/
 ```
 
 ## Próximas decisões
 
 1. Confirmar com o professor a interpretação da regra sobre a API HTTP própria.
-2. Verificar e preparar o ambiente local de desenvolvimento.
-3. Planejar e implementar uma primeira entrega vertical pequena e verificável.
+2. Validar manualmente o primeiro incremento no navegador.
+3. Modelar e implementar o primeiro cadastro de aplicação em uma nova evolução.
