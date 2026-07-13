@@ -151,13 +151,13 @@ Etapa 3 e ainda não está decidida.
 
 ## Indicador simples de atenção
 
-Para manter a solução intuitiva, o sistema poderá apresentar três níveis. A fórmula
-exata ainda será validada durante o refinamento:
+Para manter a solução intuitiva, foi implementada uma primeira fórmula operacional.
+Ela é uma **decisão técnica provisória**, não uma exigência expressa do enunciado:
 
-- **baixo:** informações essenciais preenchidas e revisão válida;
-- **médio:** informação importante ausente ou revisão próxima do vencimento;
-- **alto:** revisão vencida, aplicação em produção sem responsável ou uso de
-  conector sensível sem justificativa.
+- **sem destaque:** nenhuma pendência foi identificada;
+- **médio:** aplicação ainda sem revisão ou com conector sensível documentado;
+- **alto:** revisão vencida, última revisão com ação necessária ou uso de
+  conector sensível sem justificativa nas observações.
 
 O indicador ajuda o usuário a priorizar revisões; não pretende representar uma
 análise formal de segurança.
@@ -231,7 +231,7 @@ Estas são exigências expressas do enunciado oficial:
 ## Decisões pendentes
 
 - nomes completos e matrículas dos integrantes;
-- refinamento e validação do indicador de atenção;
+- validação acadêmica da fórmula operacional do indicador de atenção;
 - confirmação do professor sobre a interpretação da API HTTP própria entre
   frontend e backend;
 - modelo conceitual e sua ferramenta;

@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { checkApiHealth, listApplications } from './api/applications';
+import { getDashboard } from './api/dashboard';
 import { ApplicationCatalog } from './components/ApplicationCatalog';
 import { ApplicationDetails } from './components/ApplicationDetails';
 import { ApplicationForm } from './components/ApplicationForm';
-import type { Application, ApplicationFilters } from './types/application';
+import { DashboardOverview } from './components/DashboardOverview';
+import type { Application, ApplicationFilters, Dashboard } from './types/application';
 
 const initialFilters: ApplicationFilters = {
   search: '',
@@ -21,9 +23,21 @@ export function App() {
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [selectedApplicationId, setSelectedApplicationId] = useState<string | null>(null);
+  const [dashboard, setDashboard] = useState<Dashboard | null>(null);
 
   useEffect(() => {
     void checkApiHealth().then(setConnected);
+  }, [refreshVersion]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getDashboard(controller.signal)
+      .then(setDashboard)
+      .catch((requestError: unknown) => {
+        if (requestError instanceof DOMException && requestError.name === 'AbortError') return;
+        setDashboard(null);
+      });
+    return () => controller.abort();
   }, [refreshVersion]);
 
   useEffect(() => {
@@ -50,15 +64,6 @@ export function App() {
       controller.abort();
     };
   }, [filters, refreshVersion]);
-
-  const summary = useMemo(
-    () => ({
-      total: applications.length,
-      production: applications.filter((application) => application.status === 'production').length,
-      highCriticality: applications.filter((application) => application.criticality === 'high').length,
-    }),
-    [applications],
-  );
 
   function handleCreated(application: Application) {
     setFilters(initialFilters);
@@ -106,11 +111,19 @@ export function App() {
               </p>
             </div>
             <div className="summary-grid" aria-label="Resumo do catálogo">
-              <SummaryCard value={summary.total} label="No catálogo" />
-              <SummaryCard value={summary.production} label="Em produção" />
-              <SummaryCard value={summary.highCriticality} label="Criticidade alta" />
+              <SummaryCard value={dashboard?.summary.totalApplications ?? 0} label="No catálogo" />
+              <SummaryCard value={dashboard?.summary.productionApplications ?? 0} label="Em produção" />
+              <SummaryCard
+                value={dashboard?.summary.applicationsNeedingAttention ?? 0}
+                label="Precisam de atenção"
+              />
             </div>
           </section>
+
+          <DashboardOverview
+            dashboard={dashboard}
+            onSelectApplication={setSelectedApplicationId}
+          />
 
           {notice && <div className="success-notice" role="status">{notice}</div>}
 

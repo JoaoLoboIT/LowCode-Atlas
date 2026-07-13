@@ -98,6 +98,10 @@ os valores enumerados também são validados no SGBD.
 7. Identificar no histórico revisões cuja próxima data já venceu.
 8. Consultar as versões de uma aplicação em ordem cronológica inversa.
 9. Consultar a fotografia de ambientes e conectores preservada em cada versão.
+10. Calcular totais, distribuições por plataforma e situação e os conectores mais
+    utilizados para o dashboard.
+11. Priorizar aplicações sem revisão, com revisão vencida, com ação necessária ou
+    que utilizem conectores sensíveis.
 
 A listagem está limitada a 100 resultados nesta primeira versão.
 
@@ -111,6 +115,19 @@ atômica a aplicação, o ambiente escolhido e a ausência do mesmo nome normali
 mesmo escopo. A pesquisa por nome do conector usa expressão regular enquanto o
 volume é pequeno; um índice multikey específico será avaliado quando o padrão de
 busca exata e as agregações do dashboard forem definidos.
+
+O dashboard usa uma agregação com `$facet`, permitindo calcular em uma passagem os
+totais globais, as distribuições e o ranking de conectores. Os arrays de conectores
+são abertos com `$unwind` e agrupados com `$group`. A quantidade de conectores
+sensíveis representa ocorrências cadastradas, enquanto a quantidade de aplicações
+que precisam de atenção conta cada aplicação apenas uma vez.
+
+O backend calcula o indicador com base na revisão mais recente e nos conectores da
+aplicação. Revisão vencida, resultado `action-required` ou conector sensível sem
+observação geram atenção alta. Ausência de revisão ou conector sensível documentado
+geram atenção média. Essa fórmula é operacional e provisória; deverá ser validada na
+modelagem e com o professor. As métricas são globais e independem dos filtros atuais
+do catálogo.
 
 ## Índices
 
@@ -144,5 +161,6 @@ histórico de uma aplicação.
 O arquivo `backend/src/repositories/application-repository.ts` chama diretamente os
 métodos do driver oficial: `insertOne`, `find`, `sort`, `limit` e `createIndexes`.
 Os fluxos de ambientes, conectores e revisões acrescentam `findOne`,
-`findOneAndUpdate`, `updateMany` e `countDocuments`. Não há ORM, ODM ou biblioteca
+`findOneAndUpdate`, `updateMany` e `countDocuments`. O dashboard acrescenta
+`aggregate`, `$facet`, `$group` e `$unwind`. Não há ORM, ODM ou biblioteca
 intermediária.

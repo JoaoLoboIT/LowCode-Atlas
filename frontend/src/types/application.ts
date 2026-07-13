@@ -163,6 +163,27 @@ export type CreateApplicationVersionPayload = {
   summary: string;
 };
 
+export type Dashboard = {
+  summary: {
+    totalApplications: number;
+    productionApplications: number;
+    highCriticalityApplications: number;
+    pendingReviews: number;
+    sensitiveConnectors: number;
+    applicationsNeedingAttention: number;
+  };
+  byPlatform: Array<{ key: ApplicationPlatform; count: number }>;
+  byStatus: Array<{ key: ApplicationStatus; count: number }>;
+  topConnectors: Array<{ name: string; count: number }>;
+  attentionApplications: Array<{
+    id: string;
+    internalCode: string;
+    name: string;
+    level: 'medium' | 'high';
+    reasons: string[];
+  }>;
+};
+
 export type ApplicationFilters = {
   search: string;
   platform: '' | ApplicationPlatform;

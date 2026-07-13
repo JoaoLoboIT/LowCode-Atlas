@@ -2,6 +2,7 @@ import express from 'express';
 
 import { errorHandler } from './middleware/error-handler.ts';
 import { applicationsRouter } from './routes/applications.ts';
+import { dashboardRouter } from './routes/dashboard.ts';
 import { healthRouter } from './routes/health.ts';
 
 export function createApp() {
@@ -11,6 +12,7 @@ export function createApp() {
   app.use(express.json({ limit: '100kb' }));
   app.use('/api/health', healthRouter);
   app.use('/api/applications', applicationsRouter);
+  app.use('/api/dashboard', dashboardRouter);
 
   app.use((_request, response) => {
     response.status(404).json({

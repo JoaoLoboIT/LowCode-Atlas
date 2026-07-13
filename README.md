@@ -11,7 +11,9 @@ revisões de governança e histórico de versões.
 
 O projeto já permite cadastrar, pesquisar e consultar aplicações low-code, abrir uma
 página de detalhes e registrar ambientes, conectores, revisões de governança e
-fotografias do histórico de versões. A API Express persiste tudo diretamente no MongoDB local.
+fotografias do histórico de versões. O dashboard resume os dados por plataforma e
+situação, apresenta os conectores mais usados e destaca pendências de governança.
+A API Express persiste e consulta tudo diretamente no MongoDB local.
 
 - Frontend: React, TypeScript e Vite
 - Backend: Node.js 24 LTS, TypeScript e Express 5
@@ -95,4 +97,4 @@ das aplicações.
 
 1. Confirmar com o professor a interpretação da regra sobre a API HTTP própria.
 2. Refinar o modelo operacional inicial durante as etapas de modelagem acadêmica.
-3. Refinar o dashboard e os indicadores de atenção usando os dados já implementados.
+3. Implementar a edição de aplicações e ampliar os filtros e a ordenação do catálogo.

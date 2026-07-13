@@ -18,6 +18,7 @@ npm.cmd run build --workspace backend
 ## Rotas atuais
 
 - `GET /api/health`: verifica API e MongoDB;
+- `GET /api/dashboard`: calcula métricas, distribuições e indicadores de atenção;
 - `GET /api/applications`: lista e filtra aplicações;
 - `POST /api/applications`: valida e cadastra uma aplicação;
 - `GET /api/applications/:id`: consulta detalhes, ambientes e conectores;

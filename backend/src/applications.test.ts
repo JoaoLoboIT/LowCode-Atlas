@@ -402,4 +402,47 @@ describe('API de aplicações', () => {
     });
     expect(duplicate.status).toBe(409);
   });
+
+  it('calcula as métricas e os indicadores de atenção do dashboard', async () => {
+    const createResponse = await fetch(`${baseUrl}/api/applications`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(validApplication),
+    });
+    const created = await createResponse.json();
+
+    await fetch(`${baseUrl}/api/applications/${created.application.id}/connectors`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Dataverse',
+        category: 'database',
+        environmentId: null,
+        handlesSensitiveData: true,
+      }),
+    });
+
+    const response = await fetch(`${baseUrl}/api/dashboard`);
+    const dashboard = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(dashboard.summary).toEqual({
+      totalApplications: 1,
+      productionApplications: 1,
+      highCriticalityApplications: 1,
+      pendingReviews: 1,
+      sensitiveConnectors: 1,
+      applicationsNeedingAttention: 1,
+    });
+    expect(dashboard.byPlatform).toContainEqual({ key: 'power-platform', count: 1 });
+    expect(dashboard.topConnectors).toContainEqual({ name: 'Dataverse', count: 1 });
+    expect(dashboard.attentionApplications[0]).toMatchObject({
+      id: created.application.id,
+      level: 'high',
+      reasons: expect.arrayContaining([
+        'Sem revisão de governança',
+        'Conector sensível sem justificativa',
+      ]),
+    });
+  });
 });
