@@ -50,6 +50,7 @@ export function ApplicationGeneralData({
   const [form, setForm] = useState<FormState>(() => toFormState(application));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   function updateField<Key extends keyof FormState>(field: Key, value: FormState[Key]) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -64,6 +65,7 @@ export function ApplicationGeneralData({
   function beginEditing() {
     setForm(toFormState(application));
     setErrors({});
+    setNotice(null);
     setEditing(true);
   }
 
@@ -87,6 +89,7 @@ export function ApplicationGeneralData({
       const updated = await updateApplication(application.id, payload);
       setForm(toFormState(updated));
       setEditing(false);
+      setNotice('Dados principais atualizados com sucesso.');
       onUpdated(updated);
     } catch (error) {
       if (error instanceof ApiError) {
@@ -203,6 +206,7 @@ export function ApplicationGeneralData({
                 id="edit-owner"
                 value={form.owner}
                 maxLength={100}
+                required={form.status === 'production'}
                 onChange={(event) => updateField('owner', event.target.value)}
               />
             </EditField>
@@ -224,12 +228,15 @@ export function ApplicationGeneralData({
           </div>
         </form>
       ) : (
-        <dl className="details-data">
-          <DetailItem label="Plataforma" value={findOptionLabel(platformOptions, application.platform)} />
-          <DetailItem label="Equipe" value={application.team} />
-          <DetailItem label="Responsável" value={application.owner ?? 'Não informado'} />
-          <DetailItem label="Atualizado em" value={formatDate(application.updatedAt)} />
-        </dl>
+        <>
+          {notice && <p className="inline-success general-data-notice" role="status">{notice}</p>}
+          <dl className="details-data">
+            <DetailItem label="Plataforma" value={findOptionLabel(platformOptions, application.platform)} />
+            <DetailItem label="Equipe" value={application.team} />
+            <DetailItem label="Responsável" value={application.owner ?? 'Não informado'} />
+            <DetailItem label="Atualizado em" value={formatDate(application.updatedAt)} />
+          </dl>
+        </>
       )}
     </article>
   );

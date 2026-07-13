@@ -33,6 +33,16 @@ export async function listApplications(
   filters: ApplicationFilters,
   signal?: AbortSignal,
 ): Promise<Application[]> {
+  const query = buildApplicationQuery(filters);
+
+  const response = await fetch(`/api/applications?${query}`, { signal });
+  if (!response.ok) throw await readError(response);
+
+  const body = (await response.json()) as { applications: Application[] };
+  return body.applications;
+}
+
+export function buildApplicationQuery(filters: ApplicationFilters): string {
   const search = new URLSearchParams();
   if (filters.search.trim()) search.set('search', filters.search.trim());
   if (filters.platform) search.set('platform', filters.platform);
@@ -42,12 +52,7 @@ export async function listApplications(
   if (filters.environment) search.set('environment', filters.environment);
   if (filters.connector.trim()) search.set('connector', filters.connector.trim());
   search.set('sort', filters.sort);
-
-  const response = await fetch(`/api/applications?${search.toString()}`, { signal });
-  if (!response.ok) throw await readError(response);
-
-  const body = (await response.json()) as { applications: Application[] };
-  return body.applications;
+  return search.toString();
 }
 
 export async function createApplication(

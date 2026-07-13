@@ -37,7 +37,7 @@ sem depender de linha de comando ou de aplicativo administrativo do banco.
 A fonte oficial dos requisitos acadêmicos é o arquivo `Projeto Prático.pdf` na raiz
 do repositório. As regras de colaboração do projeto estão em `AGENTS.md`.
 
-## Executar o primeiro incremento
+## Executar o sistema
 
 Pré-requisitos verificados no ambiente de desenvolvimento:
 
@@ -50,12 +50,18 @@ Em um novo terminal do VS Code, execute:
 ```powershell
 .\database\start-mongodb.cmd
 npm.cmd install
+npm.cmd run db:setup
+npm.cmd run db:seed
 npm.cmd run dev
 ```
 
 Abra `http://127.0.0.1:5173`. A página deve mostrar o ambiente conectado, permitir
 cadastrar aplicações e abrir seus detalhes para adicionar ambientes, conectores,
 revisões e versões. O backend responde em `http://127.0.0.1:3000/api/health`.
+
+O comando `db:seed` prepara quatro aplicações e duas versões inteiramente fictícias.
+Ele pode ser repetido: registros existentes são preservados e exemplos não são
+duplicados.
 
 Para encerrar o banco ao final:
 
@@ -97,5 +103,5 @@ das aplicações.
 ## Próximas decisões
 
 1. Confirmar com o professor a interpretação da regra sobre a API HTTP própria.
-2. Refinar o modelo operacional inicial durante as etapas de modelagem acadêmica.
-3. Preparar os dados fictícios de demonstração e realizar o acabamento final da programação.
+2. Iniciar o modelo conceitual e depois formalizar o modelo lógico NoSQL.
+3. Validar o sistema completo com o aluno antes de preparar artigo e apresentação.

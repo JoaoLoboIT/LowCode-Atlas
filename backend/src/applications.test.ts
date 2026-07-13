@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createApp } from './app.ts';
 import { closeDatabase, getDatabase } from './database/mongo.ts';
+import { seedDemoData } from './database/seed.ts';
 import { ensureDatabaseStructure, resetDatabaseSetupForTests } from './database/setup.ts';
 
 let baseUrl: string;
@@ -540,5 +541,51 @@ describe('API de aplicações', () => {
         'Conector sensível sem justificativa',
       ]),
     });
+  });
+
+  it('prepara dados fictícios sem duplicar nem sobrescrever cadastros existentes', async () => {
+    const customResponse = await fetch(`${baseUrl}/api/applications`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        ...validApplication,
+        internalCode: 'APP-DEMO-03',
+        name: 'Cadastro preservado pelo aluno',
+      }),
+    });
+    expect(customResponse.status).toBe(201);
+
+    await expect(seedDemoData()).resolves.toEqual({
+      applicationsInserted: 3,
+      applicationsPreserved: 1,
+      versionsInserted: 2,
+    });
+    await expect(seedDemoData()).resolves.toEqual({
+      applicationsInserted: 0,
+      applicationsPreserved: 4,
+      versionsInserted: 0,
+    });
+
+    const listResponse = await fetch(`${baseUrl}/api/applications?sort=name-asc`);
+    const list = await listResponse.json();
+    expect(list.total).toBe(4);
+    expect(list.applications.find(
+      (application: { internalCode: string }) => application.internalCode === 'APP-DEMO-03',
+    ).name).toBe('Cadastro preservado pelo aluno');
+
+    const inspection = list.applications.find(
+      (application: { internalCode: string }) => application.internalCode === 'APP-DEMO-02',
+    );
+    const versionsResponse = await fetch(
+      `${baseUrl}/api/applications/${inspection.id}/versions`,
+    );
+    const versions = await versionsResponse.json();
+    expect(versions.total).toBe(2);
+    expect(versions.versions.map((version: { version: string }) => version.version)).toEqual([
+      '1.1.0',
+      '1.0.0',
+    ]);
+    expect(versions.versions[0].snapshot.environments).toHaveLength(2);
+    expect(versions.versions[1].snapshot.environments).toHaveLength(1);
   });
 });

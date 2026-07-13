@@ -12,6 +12,7 @@
     "dev:backend": "npm run dev --workspace backend",
     "dev:frontend": "npm run dev --workspace frontend",
     "db:setup": "npm run db:setup --workspace backend",
+    "db:seed": "npm run db:seed --workspace backend",
     "build": "npm run build --workspaces",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces"

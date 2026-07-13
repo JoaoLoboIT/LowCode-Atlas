@@ -7,6 +7,7 @@
     "dev": "node --env-file-if-exists=.env --watch src/server.ts",
     "start": "node --env-file-if-exists=.env dist/server.js",
     "db:setup": "node --env-file-if-exists=.env src/scripts/setup-database.ts",
+    "db:seed": "node --env-file-if-exists=.env src/scripts/seed-database.ts",
     "build": "tsc --project tsconfig.json",
     "typecheck": "tsc --project tsconfig.json --noEmit",
     "test": "vitest run"

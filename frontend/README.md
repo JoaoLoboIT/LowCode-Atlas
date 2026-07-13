@@ -12,6 +12,7 @@ Execute a partir da raiz do repositório:
 
 ```powershell
 npm.cmd run dev:frontend
+npm.cmd run test --workspace frontend
 npm.cmd run typecheck --workspace frontend
 npm.cmd run build --workspace frontend
 ```

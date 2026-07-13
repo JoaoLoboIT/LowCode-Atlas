@@ -11,6 +11,7 @@ Execute a partir da raiz do repositório:
 
 ```powershell
 npm.cmd run dev:backend
+npm.cmd run db:seed
 npm.cmd run test --workspace backend
 npm.cmd run build --workspace backend
 ```

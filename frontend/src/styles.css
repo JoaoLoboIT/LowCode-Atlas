@@ -355,6 +355,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .details-panel h2 { margin: 0; font-size: 23px; letter-spacing: -0.03em; }
 .general-data-panel.is-editing { grid-column: 1 / -1; }
 .application-edit-form { display: grid; gap: 15px; margin-top: 24px; }
+.general-data-notice { margin: 20px 0 0; }
 .edit-actions { display: flex; align-items: center; gap: 10px; }
 .edit-actions .primary-button { min-width: 180px; padding: 0 18px; }
 .details-data { display: grid; gap: 17px; margin: 24px 0 0; }
