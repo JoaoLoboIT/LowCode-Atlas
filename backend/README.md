@@ -15,5 +15,13 @@ npm.cmd run test --workspace backend
 npm.cmd run build --workspace backend
 ```
 
+## Rotas atuais
+
+- `GET /api/health`: verifica API e MongoDB;
+- `GET /api/applications`: lista e filtra aplicações;
+- `POST /api/applications`: valida e cadastra uma aplicação.
+
+Os filtros aceitos na listagem são `search`, `platform` e `status`.
+
 As variáveis aceitas estão documentadas no `.env.example` da raiz. Os valores locais
 padrão funcionam sem criar um arquivo `.env`.

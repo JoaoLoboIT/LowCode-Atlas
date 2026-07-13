@@ -9,8 +9,8 @@ revisões de governança e histórico de versões.
 
 ## Situação atual
 
-O projeto concluiu a definição inicial do problema e da stack. O primeiro incremento
-vertical conecta a interface React à API Express e ao MongoDB local.
+O projeto possui uma primeira funcionalidade vertical: cadastrar e consultar
+aplicações low-code pela interface React, usando a API Express e o MongoDB local.
 
 - Frontend: React, TypeScript e Vite
 - Backend: Node.js 24 LTS, TypeScript e Express 5
@@ -49,8 +49,8 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-Abra `http://127.0.0.1:5173`. A página deve mostrar a API e o MongoDB como
-conectados. O backend responde diretamente em `http://127.0.0.1:3000/api/health`.
+Abra `http://127.0.0.1:5173`. A página deve mostrar o ambiente conectado e permitir
+cadastrar aplicações. O backend responde em `http://127.0.0.1:3000/api/health`.
 
 Para encerrar o banco ao final:
 
@@ -71,9 +71,9 @@ Usamos `npm.cmd` no PowerShell porque a política atual do Windows bloqueia o wr
 
 ## Organização
 
-A estrutura continuará crescendo gradualmente. Neste momento, frontend e backend
-contêm apenas a base de diagnóstico; as funcionalidades de negócio ainda não foram
-implementadas.
+A estrutura continuará crescendo gradualmente. Frontend e backend já contêm o
+cadastro e o catálogo inicial de aplicações; ambientes, conectores e revisões ainda
+não foram implementados.
 
 ```text
 .
@@ -92,5 +92,5 @@ implementadas.
 ## Próximas decisões
 
 1. Confirmar com o professor a interpretação da regra sobre a API HTTP própria.
-2. Validar manualmente o primeiro incremento no navegador.
-3. Modelar e implementar o primeiro cadastro de aplicação em uma nova evolução.
+2. Refinar o modelo operacional inicial durante as etapas de modelagem acadêmica.
+3. Implementar a página de detalhes e os ambientes de uma aplicação.

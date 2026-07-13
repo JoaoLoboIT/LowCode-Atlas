@@ -35,7 +35,7 @@ describe('GET /api/health', () => {
       service: 'lowcode-atlas-api',
       database: {
         status: 'connected',
-        name: 'lowcode_atlas',
+        name: 'lowcode_atlas_test',
       },
     });
     expect(body.database.responseTimeMs).toBeTypeOf('number');

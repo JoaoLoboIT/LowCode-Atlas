@@ -1,0 +1,67 @@
+import type {
+  Application,
+  ApplicationFilters,
+  CreateApplicationPayload,
+} from '../types/application';
+
+type ErrorResponse = {
+  error?: string;
+  fields?: Record<string, string>;
+};
+
+export class ApiError extends Error {
+  readonly fields: Record<string, string>;
+
+  constructor(message: string, fields: Record<string, string> = {}) {
+    super(message);
+    this.name = 'ApiError';
+    this.fields = fields;
+  }
+}
+
+async function readError(response: Response): Promise<ApiError> {
+  const body = (await response.json().catch(() => ({}))) as ErrorResponse;
+  return new ApiError(body.error ?? 'Não foi possível concluir a operação.', body.fields);
+}
+
+export async function listApplications(
+  filters: ApplicationFilters,
+  signal?: AbortSignal,
+): Promise<Application[]> {
+  const search = new URLSearchParams();
+  if (filters.search.trim()) search.set('search', filters.search.trim());
+  if (filters.platform) search.set('platform', filters.platform);
+  if (filters.status) search.set('status', filters.status);
+
+  const response = await fetch(`/api/applications?${search.toString()}`, { signal });
+  if (!response.ok) throw await readError(response);
+
+  const body = (await response.json()) as { applications: Application[] };
+  return body.applications;
+}
+
+export async function createApplication(
+  payload: CreateApplicationPayload,
+): Promise<Application> {
+  const response = await fetch('/api/applications', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) throw await readError(response);
+
+  const body = (await response.json()) as { application: Application };
+  return body.application;
+}
+
+export async function checkApiHealth(): Promise<boolean> {
+  try {
+    const response = await fetch('/api/health');
+    if (!response.ok) return false;
+    const body = (await response.json()) as { status: string; database?: { status?: string } };
+    return body.status === 'ok' && body.database?.status === 'connected';
+  } catch {
+    return false;
+  }
+}

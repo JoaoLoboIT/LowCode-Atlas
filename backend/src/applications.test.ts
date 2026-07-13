@@ -1,0 +1,96 @@
+import type { AddressInfo } from 'node:net';
+
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { createApp } from './app.ts';
+import { closeDatabase, getDatabase } from './database/mongo.ts';
+import { ensureDatabaseStructure, resetDatabaseSetupForTests } from './database/setup.ts';
+
+let baseUrl: string;
+let server: ReturnType<ReturnType<typeof createApp>['listen']>;
+
+beforeAll(async () => {
+  const app = createApp();
+  server = app.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve) => server.once('listening', resolve));
+  baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+beforeEach(async () => {
+  const database = await getDatabase();
+  await database.dropDatabase();
+  resetDatabaseSetupForTests();
+  await ensureDatabaseStructure();
+});
+
+afterAll(async () => {
+  await new Promise<void>((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()));
+  });
+  const database = await getDatabase();
+  await database.dropDatabase();
+  await closeDatabase();
+});
+
+const validApplication = {
+  internalCode: 'APP-001',
+  name: 'Portal de Solicitações',
+  description: 'Centraliza solicitações internas da empresa.',
+  platform: 'power-platform',
+  team: 'Automação Corporativa',
+  owner: 'Marina Costa',
+  status: 'production',
+  criticality: 'high',
+};
+
+describe('API de aplicações', () => {
+  it('cadastra e consulta uma aplicação', async () => {
+    const createResponse = await fetch(`${baseUrl}/api/applications`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(validApplication),
+    });
+    const created = await createResponse.json();
+
+    expect(createResponse.status).toBe(201);
+    expect(created.application).toMatchObject(validApplication);
+    expect(created.application.id).toBeTypeOf('string');
+
+    const listResponse = await fetch(`${baseUrl}/api/applications?platform=power-platform`);
+    const list = await listResponse.json();
+
+    expect(listResponse.status).toBe(200);
+    expect(list.total).toBe(1);
+    expect(list.applications[0].internalCode).toBe('APP-001');
+  });
+
+  it('rejeita código interno duplicado', async () => {
+    const request = () =>
+      fetch(`${baseUrl}/api/applications`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(validApplication),
+      });
+
+    expect((await request()).status).toBe(201);
+    const duplicate = await request();
+
+    expect(duplicate.status).toBe(409);
+    await expect(duplicate.json()).resolves.toMatchObject({
+      fields: { internalCode: expect.any(String) },
+    });
+  });
+
+  it('exige responsável para aplicação em produção', async () => {
+    const response = await fetch(`${baseUrl}/api/applications`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...validApplication, internalCode: 'APP-002', owner: '' }),
+    });
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      fields: { owner: expect.any(String) },
+    });
+  });
+});

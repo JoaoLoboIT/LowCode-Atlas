@@ -1,0 +1,128 @@
+import {
+  applicationCriticalities,
+  applicationPlatforms,
+  applicationStatuses,
+  type ApplicationCriticality,
+  type ApplicationPlatform,
+  type ApplicationStatus,
+  type CreateApplicationInput,
+} from '../domain/application.ts';
+
+export class ApplicationValidationError extends Error {
+  readonly fields: Record<string, string>;
+
+  constructor(fields: Record<string, string>) {
+    super('Dados da aplicação são inválidos.');
+    this.name = 'ApplicationValidationError';
+    this.fields = fields;
+  }
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readRequiredText(
+  value: unknown,
+  field: string,
+  label: string,
+  minimum: number,
+  maximum: number,
+  errors: Record<string, string>,
+): string {
+  if (typeof value !== 'string' || value.trim().length < minimum) {
+    errors[field] = `${label} deve ter pelo menos ${minimum} caracteres.`;
+    return '';
+  }
+
+  const normalized = value.trim();
+  if (normalized.length > maximum) {
+    errors[field] = `${label} deve ter no máximo ${maximum} caracteres.`;
+  }
+
+  return normalized;
+}
+
+function readEnum<T extends string>(
+  value: unknown,
+  field: string,
+  allowed: readonly T[],
+  errors: Record<string, string>,
+): T {
+  if (typeof value !== 'string' || !allowed.includes(value as T)) {
+    errors[field] = `Valor inválido para ${field}.`;
+    return allowed[0] as T;
+  }
+
+  return value as T;
+}
+
+export function parseApplicationInput(body: unknown): CreateApplicationInput {
+  if (!isObject(body)) {
+    throw new ApplicationValidationError({ body: 'O corpo da requisição deve ser um objeto.' });
+  }
+
+  const errors: Record<string, string> = {};
+  const internalCode = readRequiredText(
+    body.internalCode,
+    'internalCode',
+    'Código interno',
+    3,
+    30,
+    errors,
+  ).toUpperCase();
+
+  if (internalCode && !/^[A-Z0-9][A-Z0-9_-]*$/.test(internalCode)) {
+    errors.internalCode = 'Use apenas letras, números, hífen e sublinhado.';
+  }
+
+  const name = readRequiredText(body.name, 'name', 'Nome', 3, 100, errors);
+  const team = readRequiredText(body.team, 'team', 'Equipe', 2, 80, errors);
+  const platform = readEnum<ApplicationPlatform>(
+    body.platform,
+    'platform',
+    applicationPlatforms,
+    errors,
+  );
+  const status = readEnum<ApplicationStatus>(
+    body.status,
+    'status',
+    applicationStatuses,
+    errors,
+  );
+  const criticality = readEnum<ApplicationCriticality>(
+    body.criticality,
+    'criticality',
+    applicationCriticalities,
+    errors,
+  );
+
+  const description = typeof body.description === 'string' ? body.description.trim() : '';
+  if (description.length > 500) {
+    errors.description = 'Descrição deve ter no máximo 500 caracteres.';
+  }
+
+  const owner = typeof body.owner === 'string' && body.owner.trim() ? body.owner.trim() : null;
+  if (owner && owner.length > 100) {
+    errors.owner = 'Responsável deve ter no máximo 100 caracteres.';
+  }
+
+  if (status === 'production' && !owner) {
+    errors.owner = 'Aplicações em produção precisam de um responsável.';
+  }
+
+  if (Object.keys(errors).length > 0) {
+    throw new ApplicationValidationError(errors);
+  }
+
+  return {
+    internalCode,
+    name,
+    ...(description ? { description } : {}),
+    platform,
+    team,
+    owner,
+    status,
+    criticality,
+  };
+}

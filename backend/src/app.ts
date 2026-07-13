@@ -1,5 +1,7 @@
 import express from 'express';
 
+import { errorHandler } from './middleware/error-handler.ts';
+import { applicationsRouter } from './routes/applications.ts';
 import { healthRouter } from './routes/health.ts';
 
 export function createApp() {
@@ -8,12 +10,14 @@ export function createApp() {
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
   app.use('/api/health', healthRouter);
+  app.use('/api/applications', applicationsRouter);
 
   app.use((_request, response) => {
     response.status(404).json({
       error: 'Rota não encontrada.',
     });
   });
+  app.use(errorHandler);
 
   return app;
 }

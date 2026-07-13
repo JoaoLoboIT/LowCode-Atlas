@@ -21,3 +21,22 @@ Dados e logs são mantidos fora do Git em:
 
 Esses comandos são auxiliares de desenvolvimento. A interface final do trabalho será
 a aplicação web, nunca um terminal, MongoDB Compass ou outro administrador de banco.
+
+## Preparar estruturas
+
+Com o MongoDB ativo, execute:
+
+```powershell
+npm.cmd run db:setup
+```
+
+O script usa diretamente o driver oficial para criar ou atualizar:
+
+- coleção `applications`;
+- validação de tipos e valores permitidos;
+- índice único `uq_applications_internal_code`;
+- índice composto `idx_applications_platform_status`;
+- índice `idx_applications_team`.
+
+Essa é uma estrutura operacional inicial. O modelo lógico acadêmico ainda será
+refinado e justificado na Etapa 3.
