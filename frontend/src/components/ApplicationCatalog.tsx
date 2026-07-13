@@ -15,6 +15,7 @@ type ApplicationCatalogProps = {
   loading: boolean;
   error: string | null;
   onFiltersChange: (filters: ApplicationFilters) => void;
+  onSelect: (applicationId: string) => void;
 };
 
 export function ApplicationCatalog({
@@ -23,6 +24,7 @@ export function ApplicationCatalog({
   loading,
   error,
   onFiltersChange,
+  onSelect,
 }: ApplicationCatalogProps) {
   return (
     <section className="catalog-panel" aria-labelledby="catalog-title">
@@ -110,6 +112,13 @@ export function ApplicationCatalog({
                   <dd>{application.owner ?? 'Não informado'}</dd>
                 </div>
               </dl>
+              <button
+                className="card-action"
+                type="button"
+                onClick={() => onSelect(application.id)}
+              >
+                Ver detalhes e ambientes <span aria-hidden="true">→</span>
+              </button>
             </article>
           ))}
         </div>

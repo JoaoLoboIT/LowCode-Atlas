@@ -19,9 +19,32 @@ export const criticalityOptions = [
   { value: 'high', label: 'Alta' },
 ] as const;
 
+export const environmentTypeOptions = [
+  { value: 'development', label: 'Desenvolvimento' },
+  { value: 'test', label: 'Teste' },
+  { value: 'staging', label: 'Homologação' },
+  { value: 'production', label: 'Produção' },
+] as const;
+
+export const environmentStatusOptions = [
+  { value: 'active', label: 'Ativo' },
+  { value: 'inactive', label: 'Inativo' },
+] as const;
+
 export type ApplicationPlatform = (typeof platformOptions)[number]['value'];
 export type ApplicationStatus = (typeof statusOptions)[number]['value'];
 export type ApplicationCriticality = (typeof criticalityOptions)[number]['value'];
+export type EnvironmentType = (typeof environmentTypeOptions)[number]['value'];
+export type EnvironmentStatus = (typeof environmentStatusOptions)[number]['value'];
+
+export type ApplicationEnvironment = {
+  id: string;
+  type: EnvironmentType;
+  url: string | null;
+  status: EnvironmentStatus;
+  notes?: string;
+  createdAt: string;
+};
 
 export type Application = {
   id: string;
@@ -33,11 +56,22 @@ export type Application = {
   owner: string | null;
   status: ApplicationStatus;
   criticality: ApplicationCriticality;
+  environments: ApplicationEnvironment[];
   createdAt: string;
   updatedAt: string;
 };
 
-export type CreateApplicationPayload = Omit<Application, 'id' | 'createdAt' | 'updatedAt'>;
+export type CreateApplicationPayload = Omit<
+  Application,
+  'id' | 'environments' | 'createdAt' | 'updatedAt'
+>;
+
+export type CreateEnvironmentPayload = {
+  type: EnvironmentType;
+  url: string;
+  status: EnvironmentStatus;
+  notes: string;
+};
 
 export type ApplicationFilters = {
   search: string;

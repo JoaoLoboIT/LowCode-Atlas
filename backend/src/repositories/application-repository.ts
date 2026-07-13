@@ -1,6 +1,6 @@
 import {
+  ObjectId,
   type Filter,
-  type ObjectId,
   type WithId,
 } from 'mongodb';
 
@@ -8,15 +8,27 @@ import type {
   ApplicationFilters,
   ApplicationView,
   CreateApplicationInput,
+  CreateEnvironmentInput,
 } from '../domain/application.ts';
 import { ensureDatabaseStructure } from '../database/setup.ts';
 import { getDatabase } from '../database/mongo.ts';
 
+type ApplicationEnvironmentDocument = CreateEnvironmentInput & {
+  _id: ObjectId;
+  createdAt: Date;
+};
+
 type ApplicationDocument = CreateApplicationInput & {
   _id?: ObjectId;
+  environments: ApplicationEnvironmentDocument[];
   createdAt: Date;
   updatedAt: Date;
 };
+
+export type AddEnvironmentResult =
+  | { status: 'created'; application: ApplicationView }
+  | { status: 'duplicate' }
+  | { status: 'not-found' };
 
 function escapeRegularExpression(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -33,6 +45,14 @@ function toView(document: WithId<ApplicationDocument>): ApplicationView {
     owner: document.owner,
     status: document.status,
     criticality: document.criticality,
+    environments: (document.environments ?? []).map((environment) => ({
+      id: environment._id.toHexString(),
+      type: environment.type,
+      url: environment.url,
+      status: environment.status,
+      ...(environment.notes ? { notes: environment.notes } : {}),
+      createdAt: environment.createdAt.toISOString(),
+    })),
     createdAt: document.createdAt.toISOString(),
     updatedAt: document.updatedAt.toISOString(),
   };
@@ -49,6 +69,7 @@ export async function insertApplication(input: CreateApplicationInput): Promise<
   const now = new Date();
   const document = {
     ...input,
+    environments: [],
     createdAt: now,
     updatedAt: now,
   };
@@ -81,4 +102,45 @@ export async function findApplications(filters: ApplicationFilters): Promise<App
     .toArray();
 
   return documents.map(toView);
+}
+
+export async function findApplicationById(id: string): Promise<ApplicationView | null> {
+  if (!ObjectId.isValid(id)) return null;
+
+  const collection = await getCollection();
+  const document = await collection.findOne({ _id: new ObjectId(id) });
+  return document ? toView(document) : null;
+}
+
+export async function addEnvironment(
+  applicationId: string,
+  input: CreateEnvironmentInput,
+): Promise<AddEnvironmentResult> {
+  if (!ObjectId.isValid(applicationId)) return { status: 'not-found' };
+
+  const collection = await getCollection();
+  const applicationObjectId = new ObjectId(applicationId);
+  const now = new Date();
+  const environment: ApplicationEnvironmentDocument = {
+    ...input,
+    _id: new ObjectId(),
+    createdAt: now,
+  };
+
+  const updated = await collection.findOneAndUpdate(
+    {
+      _id: applicationObjectId,
+      'environments.type': { $ne: input.type },
+    },
+    {
+      $push: { environments: environment },
+      $set: { updatedAt: now },
+    },
+    { returnDocument: 'after' },
+  );
+
+  if (updated) return { status: 'created', application: toView(updated) };
+
+  const exists = await collection.countDocuments({ _id: applicationObjectId }, { limit: 1 });
+  return exists > 0 ? { status: 'duplicate' } : { status: 'not-found' };
 }

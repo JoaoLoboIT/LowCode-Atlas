@@ -93,4 +93,74 @@ describe('API de aplicações', () => {
       fields: { owner: expect.any(String) },
     });
   });
+
+  it('consulta os detalhes e adiciona um ambiente embutido', async () => {
+    const createResponse = await fetch(`${baseUrl}/api/applications`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(validApplication),
+    });
+    const created = await createResponse.json();
+    const applicationId = created.application.id as string;
+
+    expect(created.application.environments).toEqual([]);
+
+    const environmentResponse = await fetch(
+      `${baseUrl}/api/applications/${applicationId}/environments`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          type: 'production',
+          url: 'https://portal.example.com',
+          status: 'active',
+          notes: 'Ambiente usado pelos colaboradores.',
+        }),
+      },
+    );
+    const environmentResult = await environmentResponse.json();
+
+    expect(environmentResponse.status).toBe(201);
+    expect(environmentResult.application.environments).toHaveLength(1);
+    expect(environmentResult.application.environments[0]).toMatchObject({
+      type: 'production',
+      url: 'https://portal.example.com/',
+      status: 'active',
+    });
+
+    const detailsResponse = await fetch(`${baseUrl}/api/applications/${applicationId}`);
+    const details = await detailsResponse.json();
+
+    expect(detailsResponse.status).toBe(200);
+    expect(details.application.environments[0].id).toBeTypeOf('string');
+    expect(details.application.environments[0].createdAt).toBeTypeOf('string');
+  });
+
+  it('impede dois ambientes do mesmo tipo na mesma aplicação', async () => {
+    const createResponse = await fetch(`${baseUrl}/api/applications`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(validApplication),
+    });
+    const created = await createResponse.json();
+    const endpoint = `${baseUrl}/api/applications/${created.application.id}/environments`;
+    const environment = { type: 'test', url: '', status: 'active' };
+
+    expect((await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(environment),
+    })).status).toBe(201);
+
+    const duplicate = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(environment),
+    });
+
+    expect(duplicate.status).toBe(409);
+    await expect(duplicate.json()).resolves.toMatchObject({
+      fields: { type: expect.any(String) },
+    });
+  });
 });

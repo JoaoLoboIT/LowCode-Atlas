@@ -2,10 +2,15 @@ import {
   applicationCriticalities,
   applicationPlatforms,
   applicationStatuses,
+  environmentStatuses,
+  environmentTypes,
   type ApplicationCriticality,
   type ApplicationPlatform,
   type ApplicationStatus,
   type CreateApplicationInput,
+  type CreateEnvironmentInput,
+  type EnvironmentStatus,
+  type EnvironmentType,
 } from '../domain/application.ts';
 
 export class ApplicationValidationError extends Error {
@@ -124,5 +129,52 @@ export function parseApplicationInput(body: unknown): CreateApplicationInput {
     owner,
     status,
     criticality,
+  };
+}
+
+export function parseEnvironmentInput(body: unknown): CreateEnvironmentInput {
+  if (!isObject(body)) {
+    throw new ApplicationValidationError({ body: 'O corpo da requisição deve ser um objeto.' });
+  }
+
+  const errors: Record<string, string> = {};
+  const type = readEnum<EnvironmentType>(body.type, 'type', environmentTypes, errors);
+  const status = readEnum<EnvironmentStatus>(
+    body.status,
+    'status',
+    environmentStatuses,
+    errors,
+  );
+
+  const rawUrl = typeof body.url === 'string' ? body.url.trim() : '';
+  let url: string | null = null;
+  if (rawUrl) {
+    try {
+      const parsedUrl = new URL(rawUrl);
+      if (!['http:', 'https:'].includes(parsedUrl.protocol)) throw new Error('invalid protocol');
+      url = parsedUrl.toString();
+    } catch {
+      errors.url = 'Informe uma URL completa iniciada por http:// ou https://.';
+    }
+  }
+
+  if (rawUrl.length > 300) {
+    errors.url = 'URL deve ter no máximo 300 caracteres.';
+  }
+
+  const notes = typeof body.notes === 'string' ? body.notes.trim() : '';
+  if (notes.length > 300) {
+    errors.notes = 'Observações devem ter no máximo 300 caracteres.';
+  }
+
+  if (Object.keys(errors).length > 0) {
+    throw new ApplicationValidationError(errors);
+  }
+
+  return {
+    type,
+    url,
+    status,
+    ...(notes ? { notes } : {}),
   };
 }

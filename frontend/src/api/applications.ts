@@ -2,6 +2,7 @@ import type {
   Application,
   ApplicationFilters,
   CreateApplicationPayload,
+  CreateEnvironmentPayload,
 } from '../types/application';
 
 type ErrorResponse = {
@@ -44,6 +45,30 @@ export async function createApplication(
   payload: CreateApplicationPayload,
 ): Promise<Application> {
   const response = await fetch('/api/applications', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) throw await readError(response);
+
+  const body = (await response.json()) as { application: Application };
+  return body.application;
+}
+
+export async function getApplication(id: string, signal?: AbortSignal): Promise<Application> {
+  const response = await fetch(`/api/applications/${id}`, { signal });
+  if (!response.ok) throw await readError(response);
+
+  const body = (await response.json()) as { application: Application };
+  return body.application;
+}
+
+export async function createEnvironment(
+  applicationId: string,
+  payload: CreateEnvironmentPayload,
+): Promise<Application> {
+  const response = await fetch(`/api/applications/${applicationId}/environments`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(payload),

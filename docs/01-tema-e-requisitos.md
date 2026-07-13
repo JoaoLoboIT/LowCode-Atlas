@@ -195,11 +195,11 @@ configurações heterogêneos. Ambientes, conectores e campos específicos varia
 plataformas e podem evoluir com o tempo. Além disso, o sistema precisa preservar
 fotografias de versões anteriores.
 
-Um modelo NoSQL orientado a documentos é uma hipótese inicial promissora porque
-permite representar estruturas agregadas e campos variáveis. Entretanto, o SGBD e o
-modelo ainda não foram escolhidos. A decisão será feita somente após comparar as
-alternativas com base nos dados, nas consultas, na consistência necessária e nas
-restrições do enunciado.
+O MongoDB orientado a documentos foi aprovado porque permite representar estruturas
+agregadas e campos variáveis, mantendo juntos dados normalmente consultados em
+conjunto. A modelagem lógica definitiva ainda será produzida na Etapa 3, quando as
+decisões de dados embutidos, referências, índices e consistência serão justificadas
+com base nas consultas e nas restrições do enunciado.
 
 ## Fora do escopo inicial
 
@@ -236,4 +236,3 @@ Estas são exigências expressas do enunciado oficial:
   frontend e backend;
 - modelo conceitual e sua ferramenta;
 - modelo lógico NoSQL, validações e índices.
-

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { checkApiHealth, listApplications } from './api/applications';
 import { ApplicationCatalog } from './components/ApplicationCatalog';
+import { ApplicationDetails } from './components/ApplicationDetails';
 import { ApplicationForm } from './components/ApplicationForm';
 import type { Application, ApplicationFilters } from './types/application';
 
@@ -19,6 +20,7 @@ export function App() {
   const [connected, setConnected] = useState(false);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  const [selectedApplicationId, setSelectedApplicationId] = useState<string | null>(null);
 
   useEffect(() => {
     void checkApiHealth().then(setConnected);
@@ -68,12 +70,17 @@ export function App() {
   return (
     <main className="page-shell">
       <header className="topbar">
-        <a className="brand" href="#inicio" aria-label="LowCode Atlas - início">
+        <a
+          className="brand"
+          href="#inicio"
+          aria-label="LowCode Atlas - início"
+          onClick={() => setSelectedApplicationId(null)}
+        >
           <span className="brand-mark" aria-hidden="true">LA</span>
           <span>LowCode Atlas</span>
         </a>
         <nav aria-label="Navegação principal">
-          <a href="#catalogo">Aplicações</a>
+          <a href="#catalogo" onClick={() => setSelectedApplicationId(null)}>Aplicações</a>
           <span className={`connection-badge ${connected ? 'is-connected' : ''}`}>
             <span aria-hidden="true" />
             {connected ? 'Ambiente conectado' : 'Ambiente indisponível'}
@@ -81,34 +88,45 @@ export function App() {
         </nav>
       </header>
 
-      <section className="hero" id="inicio">
-        <div>
-          <p className="eyebrow">Governança low-code</p>
-          <h1>Visibilidade para cada aplicação da empresa.</h1>
-          <p className="hero-description">
-            Registre soluções, identifique responsáveis e encontre rapidamente o que está
-            em produção — sem depender de planilhas paralelas.
-          </p>
-        </div>
-        <div className="summary-grid" aria-label="Resumo do catálogo">
-          <SummaryCard value={summary.total} label="No catálogo" />
-          <SummaryCard value={summary.production} label="Em produção" />
-          <SummaryCard value={summary.highCriticality} label="Criticidade alta" />
-        </div>
-      </section>
-
-      {notice && <div className="success-notice" role="status">{notice}</div>}
-
-      <div className="workspace" id="catalogo">
-        <ApplicationForm onCreated={handleCreated} />
-        <ApplicationCatalog
-          applications={applications}
-          filters={filters}
-          loading={loading}
-          error={error}
-          onFiltersChange={setFilters}
+      {selectedApplicationId ? (
+        <ApplicationDetails
+          applicationId={selectedApplicationId}
+          onBack={() => setSelectedApplicationId(null)}
+          onChanged={() => setRefreshVersion((current) => current + 1)}
         />
-      </div>
+      ) : (
+        <>
+          <section className="hero" id="inicio">
+            <div>
+              <p className="eyebrow">Governança low-code</p>
+              <h1>Visibilidade para cada aplicação da empresa.</h1>
+              <p className="hero-description">
+                Registre soluções, identifique responsáveis e encontre rapidamente o que está
+                em produção — sem depender de planilhas paralelas.
+              </p>
+            </div>
+            <div className="summary-grid" aria-label="Resumo do catálogo">
+              <SummaryCard value={summary.total} label="No catálogo" />
+              <SummaryCard value={summary.production} label="Em produção" />
+              <SummaryCard value={summary.highCriticality} label="Criticidade alta" />
+            </div>
+          </section>
+
+          {notice && <div className="success-notice" role="status">{notice}</div>}
+
+          <div className="workspace" id="catalogo">
+            <ApplicationForm onCreated={handleCreated} />
+            <ApplicationCatalog
+              applications={applications}
+              filters={filters}
+              loading={loading}
+              error={error}
+              onFiltersChange={setFilters}
+              onSelect={setSelectedApplicationId}
+            />
+          </div>
+        </>
+      )}
 
       <footer>
         <span>LowCode Atlas</span>

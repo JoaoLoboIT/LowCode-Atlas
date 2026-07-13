@@ -15,9 +15,32 @@ export const applicationStatuses = [
 
 export const applicationCriticalities = ['low', 'medium', 'high'] as const;
 
+export const environmentTypes = [
+  'development',
+  'test',
+  'staging',
+  'production',
+] as const;
+
+export const environmentStatuses = ['active', 'inactive'] as const;
+
 export type ApplicationPlatform = (typeof applicationPlatforms)[number];
 export type ApplicationStatus = (typeof applicationStatuses)[number];
 export type ApplicationCriticality = (typeof applicationCriticalities)[number];
+export type EnvironmentType = (typeof environmentTypes)[number];
+export type EnvironmentStatus = (typeof environmentStatuses)[number];
+
+export type CreateEnvironmentInput = {
+  type: EnvironmentType;
+  url: string | null;
+  status: EnvironmentStatus;
+  notes?: string;
+};
+
+export type ApplicationEnvironmentView = CreateEnvironmentInput & {
+  id: string;
+  createdAt: string;
+};
 
 export type CreateApplicationInput = {
   internalCode: string;
@@ -32,6 +55,7 @@ export type CreateApplicationInput = {
 
 export type ApplicationView = CreateApplicationInput & {
   id: string;
+  environments: ApplicationEnvironmentView[];
   createdAt: string;
   updatedAt: string;
 };

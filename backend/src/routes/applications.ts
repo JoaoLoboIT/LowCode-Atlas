@@ -7,8 +7,13 @@ import {
   type ApplicationPlatform,
   type ApplicationStatus,
 } from '../domain/application.ts';
-import { findApplications, insertApplication } from '../repositories/application-repository.ts';
-import { parseApplicationInput } from '../validation/application.ts';
+import {
+  addEnvironment,
+  findApplicationById,
+  findApplications,
+  insertApplication,
+} from '../repositories/application-repository.ts';
+import { parseApplicationInput, parseEnvironmentInput } from '../validation/application.ts';
 
 export const applicationsRouter = Router();
 
@@ -39,4 +44,34 @@ applicationsRouter.post('/', async (request, response) => {
   const application = await insertApplication(input);
 
   response.status(201).json({ application });
+});
+
+applicationsRouter.get('/:id', async (request, response) => {
+  const application = await findApplicationById(request.params.id ?? '');
+  if (!application) {
+    response.status(404).json({ error: 'Aplicação não encontrada.' });
+    return;
+  }
+
+  response.json({ application });
+});
+
+applicationsRouter.post('/:id/environments', async (request, response) => {
+  const input = parseEnvironmentInput(request.body);
+  const result = await addEnvironment(request.params.id ?? '', input);
+
+  if (result.status === 'not-found') {
+    response.status(404).json({ error: 'Aplicação não encontrada.' });
+    return;
+  }
+
+  if (result.status === 'duplicate') {
+    response.status(409).json({
+      error: 'Essa aplicação já possui um ambiente desse tipo.',
+      fields: { type: 'Escolha outro tipo de ambiente.' },
+    });
+    return;
+  }
+
+  response.status(201).json({ application: result.application });
 });

@@ -4,6 +4,8 @@ import {
   applicationCriticalities,
   applicationPlatforms,
   applicationStatuses,
+  environmentStatuses,
+  environmentTypes,
 } from '../domain/application.ts';
 import { getDatabase } from './mongo.ts';
 
@@ -21,6 +23,7 @@ const applicationValidator: Document = {
       'owner',
       'status',
       'criticality',
+      'environments',
       'createdAt',
       'updatedAt',
     ],
@@ -33,6 +36,22 @@ const applicationValidator: Document = {
       owner: { bsonType: ['string', 'null'] },
       status: { enum: [...applicationStatuses] },
       criticality: { enum: [...applicationCriticalities] },
+      environments: {
+        bsonType: 'array',
+        maxItems: environmentTypes.length,
+        items: {
+          bsonType: 'object',
+          required: ['_id', 'type', 'url', 'status', 'createdAt'],
+          properties: {
+            _id: { bsonType: 'objectId' },
+            type: { enum: [...environmentTypes] },
+            url: { bsonType: ['string', 'null'], maxLength: 300 },
+            status: { enum: [...environmentStatuses] },
+            notes: { bsonType: 'string', maxLength: 300 },
+            createdAt: { bsonType: 'date' },
+          },
+        },
+      },
       createdAt: { bsonType: 'date' },
       updatedAt: { bsonType: 'date' },
     },
@@ -44,6 +63,10 @@ async function applyDatabaseStructure(): Promise<void> {
   const exists = await database.listCollections({ name: applicationsCollection }).hasNext();
 
   if (exists) {
+    await database.collection(applicationsCollection).updateMany(
+      { environments: { $exists: false } },
+      { $set: { environments: [] } },
+    );
     await database.command({
       collMod: applicationsCollection,
       validator: applicationValidator,
