@@ -23,11 +23,12 @@ Campos implementados inicialmente:
 | `criticality` | string enumerada | Criticidade de negócio |
 | `environments` | array de subdocumentos | Ambientes pertencentes à aplicação |
 | `connectors` | array de subdocumentos | Conectores e fontes de dados utilizados |
+| `governanceReviews` | array de subdocumentos | Histórico das revisões de governança |
 | `createdAt` | date | Momento do cadastro |
 | `updatedAt` | date | Última atualização |
 
-Revisões e versões ainda não foram adicionadas. A decisão definitiva de
-embutir ou referenciar essas estruturas será tomada durante a modelagem lógica, com base nas
+Versões ainda não foram adicionadas. A decisão definitiva de embutir ou referenciar
+o histórico de versões será tomada durante a modelagem lógica, com base nas
 consultas completas.
 
 ### Subdocumentos `environments`
@@ -46,6 +47,14 @@ cadastro. O conector foi embutido porque pertence ao agregado da aplicação e p
 ser exibido junto aos detalhes. A referência interna evita duplicar os dados do
 ambiente dentro de cada conector.
 
+### Subdocumentos `governanceReviews`
+
+Cada revisão possui `_id`, data, responsável, resultado, próxima data, lista de
+problemas, observações e data de criação. As revisões foram embutidas nesta versão
+porque ocorrem com baixa frequência e são consultadas com os detalhes da aplicação.
+Cada submissão acrescenta um novo registro ao histórico. A situação de vencimento é
+calculada pelo backend a partir de `nextReviewAt`, sem armazenar um valor derivado.
+
 ## Validações atuais
 
 - código interno, nome, plataforma, equipe, situação, criticidade e datas são
@@ -60,6 +69,9 @@ ambiente dentro de cada conector.
 - um ambiente selecionado precisa pertencer à mesma aplicação;
 - o mesmo nome de conector não pode se repetir no mesmo ambiente ou escopo
   compartilhado;
+- a data da revisão não pode estar no futuro;
+- a próxima revisão precisa ocorrer depois da revisão atual;
+- revisões com ação necessária precisam registrar ao menos um problema;
 - documentos fora dos tipos definidos são rejeitados pelo próprio MongoDB.
 
 A regra de responsável em produção é validada pelo backend. As regras estruturais e
@@ -72,7 +84,8 @@ os valores enumerados também são validados no SGBD.
 3. Filtrar por plataforma.
 4. Filtrar por situação.
 5. Combinar plataforma e situação.
-6. Consultar uma aplicação, seus ambientes e conectores pelo identificador.
+6. Consultar uma aplicação, seus ambientes, conectores e revisões pelo identificador.
+7. Identificar no histórico revisões cuja próxima data já venceu.
 
 A listagem está limitada a 100 resultados nesta primeira versão.
 
@@ -108,5 +121,6 @@ quando volume e padrões de consulta forem refinados.
 
 O arquivo `backend/src/repositories/application-repository.ts` chama diretamente os
 métodos do driver oficial: `insertOne`, `find`, `sort`, `limit` e `createIndexes`.
-Os fluxos de ambientes e conectores acrescentam `findOne`, `findOneAndUpdate`,
-`updateMany` e `countDocuments`. Não há ORM, ODM ou biblioteca intermediária.
+Os fluxos de ambientes, conectores e revisões acrescentam `findOne`,
+`findOneAndUpdate`, `updateMany` e `countDocuments`. Não há ORM, ODM ou biblioteca
+intermediária.

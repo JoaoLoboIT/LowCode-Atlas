@@ -7,6 +7,7 @@ import {
   connectorCategories,
   environmentStatuses,
   environmentTypes,
+  governanceReviewResults,
 } from '../domain/application.ts';
 import { getDatabase } from './mongo.ts';
 
@@ -26,6 +27,7 @@ const applicationValidator: Document = {
       'criticality',
       'environments',
       'connectors',
+      'governanceReviews',
       'createdAt',
       'updatedAt',
     ],
@@ -79,6 +81,35 @@ const applicationValidator: Document = {
           },
         },
       },
+      governanceReviews: {
+        bsonType: 'array',
+        items: {
+          bsonType: 'object',
+          required: [
+            '_id',
+            'reviewedAt',
+            'reviewer',
+            'result',
+            'nextReviewAt',
+            'issues',
+            'createdAt',
+          ],
+          properties: {
+            _id: { bsonType: 'objectId' },
+            reviewedAt: { bsonType: 'date' },
+            reviewer: { bsonType: 'string', minLength: 3, maxLength: 100 },
+            result: { enum: [...governanceReviewResults] },
+            nextReviewAt: { bsonType: 'date' },
+            issues: {
+              bsonType: 'array',
+              maxItems: 10,
+              items: { bsonType: 'string', minLength: 2, maxLength: 160 },
+            },
+            notes: { bsonType: 'string', maxLength: 500 },
+            createdAt: { bsonType: 'date' },
+          },
+        },
+      },
       createdAt: { bsonType: 'date' },
       updatedAt: { bsonType: 'date' },
     },
@@ -97,6 +128,10 @@ async function applyDatabaseStructure(): Promise<void> {
     await database.collection(applicationsCollection).updateMany(
       { connectors: { $exists: false } },
       { $set: { connectors: [] } },
+    );
+    await database.collection(applicationsCollection).updateMany(
+      { governanceReviews: { $exists: false } },
+      { $set: { governanceReviews: [] } },
     );
     await database.command({
       collMod: applicationsCollection,

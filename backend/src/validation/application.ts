@@ -5,15 +5,18 @@ import {
   connectorCategories,
   environmentStatuses,
   environmentTypes,
+  governanceReviewResults,
   type ApplicationCriticality,
   type ApplicationPlatform,
   type ApplicationStatus,
   type CreateApplicationInput,
   type CreateConnectorInput,
   type CreateEnvironmentInput,
+  type CreateGovernanceReviewInput,
   type ConnectorCategory,
   type EnvironmentStatus,
   type EnvironmentType,
+  type GovernanceReviewResult,
 } from '../domain/application.ts';
 
 export class ApplicationValidationError extends Error {
@@ -225,4 +228,94 @@ export function parseConnectorInput(body: unknown): CreateConnectorInput {
     handlesSensitiveData: body.handlesSensitiveData as boolean,
     ...(notes ? { notes } : {}),
   };
+}
+
+export function parseGovernanceReviewInput(body: unknown): CreateGovernanceReviewInput {
+  if (!isObject(body)) {
+    throw new ApplicationValidationError({ body: 'O corpo da requisição deve ser um objeto.' });
+  }
+
+  const errors: Record<string, string> = {};
+  const reviewer = readRequiredText(body.reviewer, 'reviewer', 'Responsável', 3, 100, errors);
+  const result = readEnum<GovernanceReviewResult>(
+    body.result,
+    'result',
+    governanceReviewResults,
+    errors,
+  );
+  const reviewedAt = readCalendarDate(body.reviewedAt, 'reviewedAt', 'Data da revisão', errors);
+  const nextReviewAt = readCalendarDate(
+    body.nextReviewAt,
+    'nextReviewAt',
+    'Próxima revisão',
+    errors,
+  );
+
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  if (reviewedAt && reviewedAt > today) {
+    errors.reviewedAt = 'A data da revisão não pode estar no futuro.';
+  }
+  if (reviewedAt && nextReviewAt && nextReviewAt <= reviewedAt) {
+    errors.nextReviewAt = 'A próxima revisão deve ocorrer depois da revisão atual.';
+  }
+
+  let issues: string[] = [];
+  if (!Array.isArray(body.issues)) {
+    errors.issues = 'Problemas encontrados devem ser enviados como uma lista.';
+  } else {
+    issues = [...new Set(body.issues
+      .filter((issue): issue is string => typeof issue === 'string')
+      .map((issue) => issue.trim())
+      .filter(Boolean))];
+    if (
+      body.issues.some((issue) => typeof issue !== 'string')
+      || issues.length > 10
+      || issues.some((issue) => issue.length < 2 || issue.length > 160)
+    ) {
+      errors.issues = 'Informe até 10 problemas, com 2 a 160 caracteres cada.';
+    }
+  }
+
+  if (result === 'action-required' && issues.length === 0) {
+    errors.issues = 'Uma revisão com ação necessária deve informar pelo menos um problema.';
+  }
+
+  const notes = typeof body.notes === 'string' ? body.notes.trim() : '';
+  if (notes.length > 500) {
+    errors.notes = 'Observações devem ter no máximo 500 caracteres.';
+  }
+
+  if (Object.keys(errors).length > 0 || !reviewedAt || !nextReviewAt) {
+    throw new ApplicationValidationError(errors);
+  }
+
+  return {
+    reviewedAt,
+    reviewer,
+    result,
+    nextReviewAt,
+    issues,
+    ...(notes ? { notes } : {}),
+  };
+}
+
+function readCalendarDate(
+  value: unknown,
+  field: string,
+  label: string,
+  errors: Record<string, string>,
+): Date | null {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    errors[field] = `${label} deve ser informada.`;
+    return null;
+  }
+
+  const date = new Date(`${value}T00:00:00.000Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+    errors[field] = `${label} é inválida.`;
+    return null;
+  }
+
+  return date;
 }

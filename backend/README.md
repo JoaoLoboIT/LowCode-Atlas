@@ -22,7 +22,8 @@ npm.cmd run build --workspace backend
 - `POST /api/applications`: valida e cadastra uma aplicação;
 - `GET /api/applications/:id`: consulta detalhes, ambientes e conectores;
 - `POST /api/applications/:id/environments`: adiciona um ambiente;
-- `POST /api/applications/:id/connectors`: adiciona um conector ou fonte de dados.
+- `POST /api/applications/:id/connectors`: adiciona um conector ou fonte de dados;
+- `POST /api/applications/:id/governance-reviews`: registra uma revisão de governança.
 
 Os filtros aceitos na listagem são `search`, `platform` e `status`.
 

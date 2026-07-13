@@ -10,6 +10,7 @@ import type {
   CreateApplicationInput,
   CreateConnectorInput,
   CreateEnvironmentInput,
+  CreateGovernanceReviewInput,
 } from '../domain/application.ts';
 import { ensureDatabaseStructure } from '../database/setup.ts';
 import { getDatabase } from '../database/mongo.ts';
@@ -26,10 +27,16 @@ type ApplicationConnectorDocument = Omit<CreateConnectorInput, 'environmentId'> 
   createdAt: Date;
 };
 
+type GovernanceReviewDocument = CreateGovernanceReviewInput & {
+  _id: ObjectId;
+  createdAt: Date;
+};
+
 type ApplicationDocument = CreateApplicationInput & {
   _id?: ObjectId;
   environments: ApplicationEnvironmentDocument[];
   connectors: ApplicationConnectorDocument[];
+  governanceReviews: GovernanceReviewDocument[];
   createdAt: Date;
   updatedAt: Date;
 };
@@ -45,11 +52,18 @@ export type AddConnectorResult =
   | { status: 'invalid-environment' }
   | { status: 'not-found' };
 
+export type AddGovernanceReviewResult =
+  | { status: 'created'; application: ApplicationView }
+  | { status: 'not-found' };
+
 function escapeRegularExpression(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function toView(document: WithId<ApplicationDocument>): ApplicationView {
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+
   return {
     id: document._id.toHexString(),
     internalCode: document.internalCode,
@@ -77,6 +91,22 @@ function toView(document: WithId<ApplicationDocument>): ApplicationView {
       ...(connector.notes ? { notes: connector.notes } : {}),
       createdAt: connector.createdAt.toISOString(),
     })),
+    governanceReviews: [...(document.governanceReviews ?? [])]
+      .sort((left, right) => (
+        right.reviewedAt.getTime() - left.reviewedAt.getTime()
+        || right.createdAt.getTime() - left.createdAt.getTime()
+      ))
+      .map((review) => ({
+        id: review._id.toHexString(),
+        reviewedAt: review.reviewedAt.toISOString(),
+        reviewer: review.reviewer,
+        result: review.result,
+        nextReviewAt: review.nextReviewAt.toISOString(),
+        issues: review.issues,
+        ...(review.notes ? { notes: review.notes } : {}),
+        isOverdue: review.nextReviewAt < today,
+        createdAt: review.createdAt.toISOString(),
+      })),
     createdAt: document.createdAt.toISOString(),
     updatedAt: document.updatedAt.toISOString(),
   };
@@ -95,6 +125,7 @@ export async function insertApplication(input: CreateApplicationInput): Promise<
     ...input,
     environments: [],
     connectors: [],
+    governanceReviews: [],
     createdAt: now,
     updatedAt: now,
   };
@@ -224,4 +255,32 @@ export async function addConnector(
   }
 
   return { status: 'duplicate' };
+}
+
+export async function addGovernanceReview(
+  applicationId: string,
+  input: CreateGovernanceReviewInput,
+): Promise<AddGovernanceReviewResult> {
+  if (!ObjectId.isValid(applicationId)) return { status: 'not-found' };
+
+  const collection = await getCollection();
+  const now = new Date();
+  const review: GovernanceReviewDocument = {
+    ...input,
+    _id: new ObjectId(),
+    createdAt: now,
+  };
+
+  const updated = await collection.findOneAndUpdate(
+    { _id: new ObjectId(applicationId) },
+    {
+      $push: { governanceReviews: review },
+      $set: { updatedAt: now },
+    },
+    { returnDocument: 'after' },
+  );
+
+  return updated
+    ? { status: 'created', application: toView(updated) }
+    : { status: 'not-found' };
 }

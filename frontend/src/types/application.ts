@@ -40,12 +40,19 @@ export const connectorCategoryOptions = [
   { value: 'custom', label: 'Personalizado' },
 ] as const;
 
+export const governanceReviewResultOptions = [
+  { value: 'approved', label: 'Aprovada' },
+  { value: 'approved-with-notes', label: 'Aprovada com observações' },
+  { value: 'action-required', label: 'Ação necessária' },
+] as const;
+
 export type ApplicationPlatform = (typeof platformOptions)[number]['value'];
 export type ApplicationStatus = (typeof statusOptions)[number]['value'];
 export type ApplicationCriticality = (typeof criticalityOptions)[number]['value'];
 export type EnvironmentType = (typeof environmentTypeOptions)[number]['value'];
 export type EnvironmentStatus = (typeof environmentStatusOptions)[number]['value'];
 export type ConnectorCategory = (typeof connectorCategoryOptions)[number]['value'];
+export type GovernanceReviewResult = (typeof governanceReviewResultOptions)[number]['value'];
 
 export type ApplicationEnvironment = {
   id: string;
@@ -66,6 +73,18 @@ export type ApplicationConnector = {
   createdAt: string;
 };
 
+export type GovernanceReview = {
+  id: string;
+  reviewedAt: string;
+  reviewer: string;
+  result: GovernanceReviewResult;
+  nextReviewAt: string;
+  issues: string[];
+  notes?: string;
+  isOverdue: boolean;
+  createdAt: string;
+};
+
 export type Application = {
   id: string;
   internalCode: string;
@@ -78,13 +97,14 @@ export type Application = {
   criticality: ApplicationCriticality;
   environments: ApplicationEnvironment[];
   connectors: ApplicationConnector[];
+  governanceReviews: GovernanceReview[];
   createdAt: string;
   updatedAt: string;
 };
 
 export type CreateApplicationPayload = Omit<
   Application,
-  'id' | 'environments' | 'connectors' | 'createdAt' | 'updatedAt'
+  'id' | 'environments' | 'connectors' | 'governanceReviews' | 'createdAt' | 'updatedAt'
 >;
 
 export type CreateEnvironmentPayload = {
@@ -99,6 +119,15 @@ export type CreateConnectorPayload = {
   category: ConnectorCategory;
   environmentId: string;
   handlesSensitiveData: boolean;
+  notes: string;
+};
+
+export type CreateGovernanceReviewPayload = {
+  reviewedAt: string;
+  reviewer: string;
+  result: GovernanceReviewResult;
+  nextReviewAt: string;
+  issues: string[];
   notes: string;
 };
 

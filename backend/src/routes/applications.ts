@@ -10,6 +10,7 @@ import {
 import {
   addConnector,
   addEnvironment,
+  addGovernanceReview,
   findApplicationById,
   findApplications,
   insertApplication,
@@ -18,6 +19,7 @@ import {
   parseApplicationInput,
   parseConnectorInput,
   parseEnvironmentInput,
+  parseGovernanceReviewInput,
 } from '../validation/application.ts';
 
 export const applicationsRouter = Router();
@@ -103,6 +105,18 @@ applicationsRouter.post('/:id/connectors', async (request, response) => {
       error: 'Esse conector já foi cadastrado no mesmo escopo.',
       fields: { name: 'Use outro nome ou selecione outro ambiente.' },
     });
+    return;
+  }
+
+  response.status(201).json({ application: result.application });
+});
+
+applicationsRouter.post('/:id/governance-reviews', async (request, response) => {
+  const input = parseGovernanceReviewInput(request.body);
+  const result = await addGovernanceReview(request.params.id ?? '', input);
+
+  if (result.status === 'not-found') {
+    response.status(404).json({ error: 'Aplicação não encontrada.' });
     return;
   }
 

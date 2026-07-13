@@ -260,4 +260,78 @@ describe('API de aplicações', () => {
       fields: { environmentId: expect.any(String) },
     });
   });
+
+  it('registra uma revisão de governança no histórico', async () => {
+    const createResponse = await fetch(`${baseUrl}/api/applications`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(validApplication),
+    });
+    const created = await createResponse.json();
+    const applicationId = created.application.id as string;
+    const reviewedAt = new Date();
+    const nextReviewAt = new Date(reviewedAt);
+    nextReviewAt.setUTCDate(nextReviewAt.getUTCDate() + 90);
+
+    expect(created.application.governanceReviews).toEqual([]);
+
+    const reviewResponse = await fetch(
+      `${baseUrl}/api/applications/${applicationId}/governance-reviews`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          reviewedAt: reviewedAt.toISOString().slice(0, 10),
+          reviewer: 'Carlos Almeida',
+          result: 'action-required',
+          nextReviewAt: nextReviewAt.toISOString().slice(0, 10),
+          issues: ['Documentar a finalidade do conector sensível.'],
+          notes: 'Revisão inicial da aplicação.',
+        }),
+      },
+    );
+    const reviewResult = await reviewResponse.json();
+
+    expect(reviewResponse.status).toBe(201);
+    expect(reviewResult.application.governanceReviews[0]).toMatchObject({
+      reviewer: 'Carlos Almeida',
+      result: 'action-required',
+      issues: ['Documentar a finalidade do conector sensível.'],
+      isOverdue: false,
+    });
+    expect(reviewResult.application.governanceReviews[0].id).toBeTypeOf('string');
+  });
+
+  it('valida datas e problemas de uma revisão de governança', async () => {
+    const createResponse = await fetch(`${baseUrl}/api/applications`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(validApplication),
+    });
+    const created = await createResponse.json();
+    const today = new Date().toISOString().slice(0, 10);
+
+    const response = await fetch(
+      `${baseUrl}/api/applications/${created.application.id}/governance-reviews`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          reviewedAt: today,
+          reviewer: 'Carlos Almeida',
+          result: 'action-required',
+          nextReviewAt: today,
+          issues: [],
+        }),
+      },
+    );
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      fields: {
+        nextReviewAt: expect.any(String),
+        issues: expect.any(String),
+      },
+    });
+  });
 });

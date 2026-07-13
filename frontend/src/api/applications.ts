@@ -4,6 +4,7 @@ import type {
   CreateApplicationPayload,
   CreateConnectorPayload,
   CreateEnvironmentPayload,
+  CreateGovernanceReviewPayload,
 } from '../types/application';
 
 type ErrorResponse = {
@@ -92,6 +93,22 @@ export async function createConnector(
       ...payload,
       environmentId: payload.environmentId || null,
     }),
+  });
+
+  if (!response.ok) throw await readError(response);
+
+  const body = (await response.json()) as { application: Application };
+  return body.application;
+}
+
+export async function createGovernanceReview(
+  applicationId: string,
+  payload: CreateGovernanceReviewPayload,
+): Promise<Application> {
+  const response = await fetch(`/api/applications/${applicationId}/governance-reviews`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
   });
 
   if (!response.ok) throw await readError(response);

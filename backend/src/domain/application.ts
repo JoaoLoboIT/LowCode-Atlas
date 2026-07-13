@@ -33,12 +33,19 @@ export const connectorCategories = [
   'custom',
 ] as const;
 
+export const governanceReviewResults = [
+  'approved',
+  'approved-with-notes',
+  'action-required',
+] as const;
+
 export type ApplicationPlatform = (typeof applicationPlatforms)[number];
 export type ApplicationStatus = (typeof applicationStatuses)[number];
 export type ApplicationCriticality = (typeof applicationCriticalities)[number];
 export type EnvironmentType = (typeof environmentTypes)[number];
 export type EnvironmentStatus = (typeof environmentStatuses)[number];
 export type ConnectorCategory = (typeof connectorCategories)[number];
+export type GovernanceReviewResult = (typeof governanceReviewResults)[number];
 
 export type CreateEnvironmentInput = {
   type: EnvironmentType;
@@ -65,6 +72,26 @@ export type ApplicationConnectorView = CreateConnectorInput & {
   createdAt: string;
 };
 
+export type CreateGovernanceReviewInput = {
+  reviewedAt: Date;
+  reviewer: string;
+  result: GovernanceReviewResult;
+  nextReviewAt: Date;
+  issues: string[];
+  notes?: string;
+};
+
+export type GovernanceReviewView = Omit<
+  CreateGovernanceReviewInput,
+  'reviewedAt' | 'nextReviewAt'
+> & {
+  id: string;
+  reviewedAt: string;
+  nextReviewAt: string;
+  isOverdue: boolean;
+  createdAt: string;
+};
+
 export type CreateApplicationInput = {
   internalCode: string;
   name: string;
@@ -80,6 +107,7 @@ export type ApplicationView = CreateApplicationInput & {
   id: string;
   environments: ApplicationEnvironmentView[];
   connectors: ApplicationConnectorView[];
+  governanceReviews: GovernanceReviewView[];
   createdAt: string;
   updatedAt: string;
 };
