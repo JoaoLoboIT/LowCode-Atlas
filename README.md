@@ -10,8 +10,8 @@ revisões de governança e histórico de versões.
 ## Situação atual
 
 O projeto já permite cadastrar, pesquisar e consultar aplicações low-code, abrir uma
-página de detalhes e registrar ambientes, conectores, fontes de dados e revisões de
-governança pela interface React. A API Express persiste tudo diretamente no MongoDB local.
+página de detalhes e registrar ambientes, conectores, revisões de governança e
+fotografias do histórico de versões. A API Express persiste tudo diretamente no MongoDB local.
 
 - Frontend: React, TypeScript e Vite
 - Backend: Node.js 24 LTS, TypeScript e Express 5
@@ -51,8 +51,8 @@ npm.cmd run dev
 ```
 
 Abra `http://127.0.0.1:5173`. A página deve mostrar o ambiente conectado, permitir
-cadastrar aplicações e abrir seus detalhes para adicionar ambientes, conectores e
-revisões. O backend responde em `http://127.0.0.1:3000/api/health`.
+cadastrar aplicações e abrir seus detalhes para adicionar ambientes, conectores,
+revisões e versões. O backend responde em `http://127.0.0.1:3000/api/health`.
 
 Para encerrar o banco ao final:
 
@@ -74,8 +74,8 @@ Usamos `npm.cmd` no PowerShell porque a política atual do Windows bloqueia o wr
 ## Organização
 
 A estrutura continuará crescendo gradualmente. Frontend e backend já contêm o
-cadastro, o catálogo, os detalhes, os ambientes, os conectores e as revisões das
-aplicações; o histórico de versões ainda não foi implementado.
+cadastro, catálogo, detalhes, ambientes, conectores, revisões e histórico de versões
+das aplicações.
 
 ```text
 .
@@ -95,4 +95,4 @@ aplicações; o histórico de versões ainda não foi implementado.
 
 1. Confirmar com o professor a interpretação da regra sobre a API HTTP própria.
 2. Refinar o modelo operacional inicial durante as etapas de modelagem acadêmica.
-3. Implementar o histórico de versões de uma aplicação.
+3. Refinar o dashboard e os indicadores de atenção usando os dados já implementados.

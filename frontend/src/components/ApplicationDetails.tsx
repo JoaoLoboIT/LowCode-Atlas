@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError, createEnvironment, getApplication } from '../api/applications';
 import { ConnectorSection } from './ConnectorSection';
 import { GovernanceSection } from './GovernanceSection';
+import { VersionHistorySection } from './VersionHistorySection';
 import {
   criticalityOptions,
   environmentStatusOptions,
@@ -261,6 +262,8 @@ export function ApplicationDetails({
           onChanged();
         }}
       />
+
+      <VersionHistorySection application={application} />
     </section>
   );
 }

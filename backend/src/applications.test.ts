@@ -334,4 +334,72 @@ describe('API de aplicações', () => {
       },
     });
   });
+
+  it('registra uma versão imutável com fotografia da configuração', async () => {
+    const createResponse = await fetch(`${baseUrl}/api/applications`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(validApplication),
+    });
+    const created = await createResponse.json();
+    const applicationId = created.application.id as string;
+
+    const environmentResponse = await fetch(
+      `${baseUrl}/api/applications/${applicationId}/environments`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ type: 'production', url: '', status: 'active' }),
+      },
+    );
+    const environment = await environmentResponse.json();
+    const environmentId = environment.application.environments[0].id as string;
+    await fetch(`${baseUrl}/api/applications/${applicationId}/connectors`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Dataverse',
+        category: 'database',
+        environmentId,
+        handlesSensitiveData: true,
+      }),
+    });
+
+    const payload = {
+      version: '1.0.0',
+      releasedAt: new Date().toISOString().slice(0, 10),
+      createdBy: 'Ana Ribeiro',
+      summary: 'Primeira versão demonstrável do portal.',
+    };
+    const endpoint = `${baseUrl}/api/applications/${applicationId}/versions`;
+    const versionResponse = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const versionResult = await versionResponse.json();
+
+    expect(versionResponse.status).toBe(201);
+    expect(versionResult.version).toMatchObject({
+      ...payload,
+      releasedAt: `${payload.releasedAt}T00:00:00.000Z`,
+    });
+    expect(versionResult.version.snapshot).toMatchObject({
+      internalCode: 'APP-001',
+      environments: [expect.objectContaining({ id: environmentId, type: 'production' })],
+      connectors: [expect.objectContaining({ name: 'Dataverse', handlesSensitiveData: true })],
+    });
+
+    const listResponse = await fetch(endpoint);
+    const list = await listResponse.json();
+    expect(listResponse.status).toBe(200);
+    expect(list.total).toBe(1);
+
+    const duplicate = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    expect(duplicate.status).toBe(409);
+  });
 });

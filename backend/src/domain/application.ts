@@ -117,3 +117,43 @@ export type ApplicationFilters = {
   platform?: ApplicationPlatform;
   status?: ApplicationStatus;
 };
+
+export type CreateApplicationVersionInput = {
+  version: string;
+  releasedAt: Date;
+  createdBy: string;
+  summary: string;
+};
+
+export type ApplicationVersionView = {
+  id: string;
+  applicationId: string;
+  version: string;
+  releasedAt: string;
+  createdBy: string;
+  summary: string;
+  snapshot: {
+    internalCode: string;
+    name: string;
+    platform: ApplicationPlatform;
+    team: string;
+    owner: string | null;
+    status: ApplicationStatus;
+    criticality: ApplicationCriticality;
+    environments: Array<{
+      id: string;
+      type: EnvironmentType;
+      status: EnvironmentStatus;
+      url: string | null;
+    }>;
+    connectors: Array<{
+      id: string;
+      name: string;
+      category: ConnectorCategory;
+      environmentId: string | null;
+      handlesSensitiveData: boolean;
+    }>;
+    capturedAt: string;
+  };
+  createdAt: string;
+};

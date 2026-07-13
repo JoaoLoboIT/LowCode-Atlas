@@ -12,6 +12,7 @@ import {
 import { getDatabase } from './mongo.ts';
 
 const applicationsCollection = 'applications';
+const applicationVersionsCollection = 'application_versions';
 let setupPromise: Promise<void> | undefined;
 
 const applicationValidator: Document = {
@@ -116,6 +117,87 @@ const applicationValidator: Document = {
   },
 };
 
+const applicationVersionValidator: Document = {
+  $jsonSchema: {
+    bsonType: 'object',
+    required: [
+      'applicationId',
+      'version',
+      'releasedAt',
+      'createdBy',
+      'summary',
+      'snapshot',
+      'createdAt',
+    ],
+    properties: {
+      applicationId: { bsonType: 'objectId' },
+      version: { bsonType: 'string', pattern: '^\\d+\\.\\d+\\.\\d+$' },
+      releasedAt: { bsonType: 'date' },
+      createdBy: { bsonType: 'string', minLength: 3, maxLength: 100 },
+      summary: { bsonType: 'string', minLength: 3, maxLength: 500 },
+      snapshot: {
+        bsonType: 'object',
+        required: [
+          'internalCode',
+          'name',
+          'platform',
+          'team',
+          'owner',
+          'status',
+          'criticality',
+          'environments',
+          'connectors',
+          'capturedAt',
+        ],
+        properties: {
+          internalCode: { bsonType: 'string' },
+          name: { bsonType: 'string' },
+          platform: { enum: [...applicationPlatforms] },
+          team: { bsonType: 'string' },
+          owner: { bsonType: ['string', 'null'] },
+          status: { enum: [...applicationStatuses] },
+          criticality: { enum: [...applicationCriticalities] },
+          environments: {
+            bsonType: 'array',
+            items: {
+              bsonType: 'object',
+              required: ['_id', 'type', 'status', 'url'],
+              properties: {
+                _id: { bsonType: 'objectId' },
+                type: { enum: [...environmentTypes] },
+                status: { enum: [...environmentStatuses] },
+                url: { bsonType: ['string', 'null'] },
+              },
+            },
+          },
+          connectors: {
+            bsonType: 'array',
+            items: {
+              bsonType: 'object',
+              required: [
+                '_id',
+                'name',
+                'category',
+                'environmentId',
+                'handlesSensitiveData',
+              ],
+              properties: {
+                _id: { bsonType: 'objectId' },
+                name: { bsonType: 'string' },
+                category: { enum: [...connectorCategories] },
+                environmentId: { bsonType: ['objectId', 'null'] },
+                handlesSensitiveData: { bsonType: 'bool' },
+              },
+            },
+          },
+          capturedAt: { bsonType: 'date' },
+        },
+      },
+      createdAt: { bsonType: 'date' },
+    },
+  },
+};
+
 async function applyDatabaseStructure(): Promise<void> {
   const database = await getDatabase();
   const exists = await database.listCollections({ name: applicationsCollection }).hasNext();
@@ -161,6 +243,36 @@ async function applyDatabaseStructure(): Promise<void> {
     {
       key: { team: 1 },
       name: 'idx_applications_team',
+    },
+  ]);
+
+  const versionsExists = await database
+    .listCollections({ name: applicationVersionsCollection })
+    .hasNext();
+  if (versionsExists) {
+    await database.command({
+      collMod: applicationVersionsCollection,
+      validator: applicationVersionValidator,
+      validationLevel: 'strict',
+      validationAction: 'error',
+    });
+  } else {
+    await database.createCollection(applicationVersionsCollection, {
+      validator: applicationVersionValidator,
+      validationLevel: 'strict',
+      validationAction: 'error',
+    });
+  }
+
+  await database.collection(applicationVersionsCollection).createIndexes([
+    {
+      key: { applicationId: 1, version: 1 },
+      name: 'uq_application_versions_number',
+      unique: true,
+    },
+    {
+      key: { applicationId: 1, releasedAt: -1 },
+      name: 'idx_application_versions_history',
     },
   ]);
 }

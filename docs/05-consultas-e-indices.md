@@ -27,9 +27,8 @@ Campos implementados inicialmente:
 | `createdAt` | date | Momento do cadastro |
 | `updatedAt` | date | Última atualização |
 
-Versões ainda não foram adicionadas. A decisão definitiva de embutir ou referenciar
-o histórico de versões será tomada durante a modelagem lógica, com base nas
-consultas completas.
+O histórico de versões usa uma coleção separada, descrita abaixo. A decisão será
+reavaliada e formalizada durante a modelagem lógica acadêmica.
 
 ### Subdocumentos `environments`
 
@@ -54,6 +53,17 @@ problemas, observações e data de criação. As revisões foram embutidas nesta
 porque ocorrem com baixa frequência e são consultadas com os detalhes da aplicação.
 Cada submissão acrescenta um novo registro ao histórico. A situação de vencimento é
 calculada pelo backend a partir de `nextReviewAt`, sem armazenar um valor derivado.
+
+## Coleção `application_versions`
+
+Cada documento referencia a aplicação por `applicationId` e armazena número da
+versão, data, responsável, resumo e uma fotografia de configuração. A fotografia
+copia os dados gerais, ambientes e conectores existentes no instante do cadastro.
+
+A coleção é separada porque o histórico cresce independentemente e suas fotografias
+podem ser maiores que os dados operacionais. A API oferece apenas inserção e consulta:
+não existem rotas de alteração ou exclusão, preservando a imutabilidade exigida pela
+regra de negócio.
 
 ## Validações atuais
 
@@ -86,6 +96,8 @@ os valores enumerados também são validados no SGBD.
 5. Combinar plataforma e situação.
 6. Consultar uma aplicação, seus ambientes, conectores e revisões pelo identificador.
 7. Identificar no histórico revisões cuja próxima data já venceu.
+8. Consultar as versões de uma aplicação em ordem cronológica inversa.
+9. Consultar a fotografia de ambientes e conectores preservada em cada versão.
 
 A listagem está limitada a 100 resultados nesta primeira versão.
 
@@ -116,6 +128,16 @@ possuam o mesmo código.
 Índice simples em `team`, criado porque consultas por equipe fazem parte dos
 requisitos aprovados. A pesquisa textual atual usa expressão regular e será revista
 quando volume e padrões de consulta forem refinados.
+
+### `uq_application_versions_number`
+
+Índice único composto em `applicationId` e `version`. Impede que a mesma aplicação
+tenha dois registros com o mesmo número de versão.
+
+### `idx_application_versions_history`
+
+Índice composto em `applicationId` e `releasedAt` decrescente, seguindo a consulta do
+histórico de uma aplicação.
 
 ## Acesso ao banco
 

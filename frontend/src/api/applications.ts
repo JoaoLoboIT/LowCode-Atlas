@@ -1,7 +1,9 @@
 import type {
   Application,
+  ApplicationVersion,
   ApplicationFilters,
   CreateApplicationPayload,
+  CreateApplicationVersionPayload,
   CreateConnectorPayload,
   CreateEnvironmentPayload,
   CreateGovernanceReviewPayload,
@@ -115,6 +117,32 @@ export async function createGovernanceReview(
 
   const body = (await response.json()) as { application: Application };
   return body.application;
+}
+
+export async function listApplicationVersions(
+  applicationId: string,
+  signal?: AbortSignal,
+): Promise<ApplicationVersion[]> {
+  const response = await fetch(`/api/applications/${applicationId}/versions`, { signal });
+  if (!response.ok) throw await readError(response);
+
+  const body = (await response.json()) as { versions: ApplicationVersion[] };
+  return body.versions;
+}
+
+export async function createApplicationVersion(
+  applicationId: string,
+  payload: CreateApplicationVersionPayload,
+): Promise<ApplicationVersion> {
+  const response = await fetch(`/api/applications/${applicationId}/versions`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw await readError(response);
+
+  const body = (await response.json()) as { version: ApplicationVersion };
+  return body.version;
 }
 
 export async function checkApiHealth(): Promise<boolean> {

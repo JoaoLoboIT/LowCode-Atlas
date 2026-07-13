@@ -33,10 +33,12 @@ npm.cmd run db:setup
 O script usa diretamente o driver oficial para criar ou atualizar:
 
 - coleção `applications`;
+- coleção `application_versions`;
 - validação de tipos e valores permitidos;
 - índice único `uq_applications_internal_code`;
 - índice composto `idx_applications_platform_status`;
 - índice `idx_applications_team`.
+- índices único e histórico das versões por aplicação.
 
 Essa é uma estrutura operacional inicial. O modelo lógico acadêmico ainda será
 refinado e justificado na Etapa 3.

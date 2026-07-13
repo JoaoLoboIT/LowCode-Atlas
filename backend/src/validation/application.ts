@@ -10,6 +10,7 @@ import {
   type ApplicationPlatform,
   type ApplicationStatus,
   type CreateApplicationInput,
+  type CreateApplicationVersionInput,
   type CreateConnectorInput,
   type CreateEnvironmentInput,
   type CreateGovernanceReviewInput,
@@ -318,4 +319,36 @@ function readCalendarDate(
   }
 
   return date;
+}
+
+export function parseApplicationVersionInput(body: unknown): CreateApplicationVersionInput {
+  if (!isObject(body)) {
+    throw new ApplicationValidationError({ body: 'O corpo da requisição deve ser um objeto.' });
+  }
+
+  const errors: Record<string, string> = {};
+  const version = readRequiredText(body.version, 'version', 'Versão', 5, 20, errors);
+  if (version && !/^\d+\.\d+\.\d+$/.test(version)) {
+    errors.version = 'Use o formato numérico principal.secundária.correção, como 1.0.0.';
+  }
+
+  const createdBy = readRequiredText(body.createdBy, 'createdBy', 'Responsável', 3, 100, errors);
+  const summary = readRequiredText(body.summary, 'summary', 'Resumo', 3, 500, errors);
+  const releasedAt = readCalendarDate(
+    body.releasedAt,
+    'releasedAt',
+    'Data da versão',
+    errors,
+  );
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  if (releasedAt && releasedAt > today) {
+    errors.releasedAt = 'A data da versão não pode estar no futuro.';
+  }
+
+  if (Object.keys(errors).length > 0 || !releasedAt) {
+    throw new ApplicationValidationError(errors);
+  }
+
+  return { version, releasedAt, createdBy, summary };
 }

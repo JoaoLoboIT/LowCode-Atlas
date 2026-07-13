@@ -16,7 +16,12 @@ import {
   insertApplication,
 } from '../repositories/application-repository.ts';
 import {
+  insertApplicationVersion,
+  listApplicationVersions,
+} from '../repositories/application-version-repository.ts';
+import {
   parseApplicationInput,
+  parseApplicationVersionInput,
   parseConnectorInput,
   parseEnvironmentInput,
   parseGovernanceReviewInput,
@@ -121,4 +126,33 @@ applicationsRouter.post('/:id/governance-reviews', async (request, response) => 
   }
 
   response.status(201).json({ application: result.application });
+});
+
+applicationsRouter.get('/:id/versions', async (request, response) => {
+  const result = await listApplicationVersions(request.params.id ?? '');
+  if (result.status === 'not-found') {
+    response.status(404).json({ error: 'Aplicação não encontrada.' });
+    return;
+  }
+
+  response.json({ versions: result.versions, total: result.versions.length });
+});
+
+applicationsRouter.post('/:id/versions', async (request, response) => {
+  const input = parseApplicationVersionInput(request.body);
+  const result = await insertApplicationVersion(request.params.id ?? '', input);
+
+  if (result.status === 'not-found') {
+    response.status(404).json({ error: 'Aplicação não encontrada.' });
+    return;
+  }
+  if (result.status === 'duplicate') {
+    response.status(409).json({
+      error: 'Essa versão já foi registrada para a aplicação.',
+      fields: { version: 'Informe um número de versão diferente.' },
+    });
+    return;
+  }
+
+  response.status(201).json({ version: result.version });
 });

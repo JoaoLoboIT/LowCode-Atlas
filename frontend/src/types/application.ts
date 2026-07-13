@@ -131,6 +131,38 @@ export type CreateGovernanceReviewPayload = {
   notes: string;
 };
 
+export type ApplicationVersion = {
+  id: string;
+  applicationId: string;
+  version: string;
+  releasedAt: string;
+  createdBy: string;
+  summary: string;
+  snapshot: {
+    internalCode: string;
+    name: string;
+    platform: ApplicationPlatform;
+    team: string;
+    owner: string | null;
+    status: ApplicationStatus;
+    criticality: ApplicationCriticality;
+    environments: Array<Pick<ApplicationEnvironment, 'id' | 'type' | 'status' | 'url'>>;
+    connectors: Array<Pick<
+      ApplicationConnector,
+      'id' | 'name' | 'category' | 'environmentId' | 'handlesSensitiveData'
+    >>;
+    capturedAt: string;
+  };
+  createdAt: string;
+};
+
+export type CreateApplicationVersionPayload = {
+  version: string;
+  releasedAt: string;
+  createdBy: string;
+  summary: string;
+};
+
 export type ApplicationFilters = {
   search: string;
   platform: '' | ApplicationPlatform;
